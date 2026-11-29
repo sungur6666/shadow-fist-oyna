@@ -8403,7 +8403,7 @@ try{(()=>{const DEV_MENU=true;if(!DEV_MENU)return;
  const D=window.DEV={o,tp:0,msg:'',msgT:0,safe:null};
  const rooms=()=>Object.keys(ROOMS);
  const flash=m=>{D.msg=m;D.msgT=G.t+150;Snd.sfx('ui')};
- const enterRoom=id=>{const L=ROOMS[id]&&ROOMS[id].links,via=L?Object.keys(L)[0]:undefined;World.enter(id,via);G.cp=G.cp||{};G.scene='play';if(P){P.vx=0;P.vy=0;P.st=P.st==='dead'?'free':P.st}};
+ const enterRoom=id=>{if(id==='boss'&&G.mode==='story'&&!G.bossOn){G.bossDead=false}const L=ROOMS[id]&&ROOMS[id].links,via=L?Object.keys(L)[0]:undefined;World.enter(id,via);G.cp=G.cp||{};G.scene='play';if(P){P.vx=0;P.vy=0;P.st=P.st==='dead'?'free':P.st}};
  const onoff=v=>v?'AÇIK':'kapalı';
  const items=()=>{const rs=rooms(),id=rs[((D.tp%rs.length)+rs.length)%rs.length],r=ROOMS[id];return[
   ['god','Ölümsüzlük: '+onoff(o.god)],
@@ -8431,7 +8431,7 @@ try{(()=>{const DEV_MENU=true;if(!DEV_MENU)return;
   else if(a==='map'){G.visited=G.visited||{};for(const k of rooms())G.visited[k]=1;save();flash('Harita açıldı')}
   else if(a==='tp'){if(dir){D.tp+=dir;Snd.sfx('ui');return}const rs=rooms();enterRoom(rs[((D.tp%rs.length)+rs.length)%rs.length]);return}
   else if(a==='kill'){let n=0;for(const e of E)if(e.st!=='dead'&&!(e.d&&e.d.dummy)){e.hp=0;killEnemy(e);n++}flash(n+' düşman öldürüldü')}
-  else if(a==='arena'){const id=ROOMID;for(const k of Object.keys(G.done))if(k.startsWith(id+':A:'))delete G.done[k];save();enterRoom(id);return}
+  else if(a==='arena'){const id=ROOMID;if(id==='boss'){G.bossDead=false;G.bossOn=false;B=null}for(const k of Object.keys(G.done))if(k.startsWith(id+':A:'))delete G.done[k];save();enterRoom(id);return}
   else if(a==='ch2'){G.bossDead=true;G.done.ch2_start=1;enterRoom('f_giris');save();return}
   else if(a==='close'){G.scene='play';return}
   Snd.sfx('ui')};
@@ -9042,6 +9042,18 @@ BART.mb_shuang={
   // soğuk nefes / sis
   if(t%9===0)fx.add({k:'p',x:e.x+(fr()-.5)*20,y:e.y-2,vx:(fr()-.5)*.3,vy:-.15,l:40,c:'rgba(220,245,255,.5)',g:0,sz:2})}};
 })()}catch(err){console.error('bossart',err)}
+
+</script>
+<script>
+// Bölüm 1 final boss: gerçekten yenilmediyse arena boş kalmasın
+(()=>{try{
+ const realKill=()=>!!(G.done&&G.done.iron)||!!(G.kp&&G.kp.first_boss_decided);
+ const oEntBF=World.enter.bind(World);
+ World.enter=function(id){
+  if(id==='boss'&&G.mode==='story'&&G.bossDead&&!realKill()){G.bossDead=false;G.bossOn=false}
+  return oEntBF.apply(this,arguments)};
+ window.BOSSFIX={realKill};
+}catch(err){console.error('bossfix',err)}})();
 
 </script>
 </body></html>
