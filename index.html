@@ -1126,7 +1126,7 @@ const World={
  // ---- interactions (E or Up) ----
  interact(){const p=P;G.hint=null;if(!p.on||p.st!=='free'||G.mode==='train')return;const use=pressed.use||pressed.U;const kn='['+keyName(BIND.use[0])+']';
   for(const o of OBJS){if(Math.abs(p.x-o.x)>26||Math.abs(p.y-o.y)>30)continue;
-   if(o.k==='K'){if(E.some(e=>e.st==='tele'||e.st==='act'))return;G.hint=kn+' Dinlen · ['+keyName(BIND.tree[0])+'] Ustalık';if(use){G.cp={room:ROOMID,x:o.x+18,y:o.y};G.done[o.id]=1;p.hp=maxHp();p.qi=Math.max(p.qi,50);p.pot=maxPot();E=[];SPAWNS.forEach((s,i)=>E.push(mkEnemy(s[0],s[1],i,s[2])));Snd.sfx('bell');toast('Dinlendin · Can ve iksirler yenilendi');save()}return}
+   if(o.k==='K'){if(E.some(e=>e.st==='tele'||e.st==='act'))return;G.hint=kn+' Dinlen · ['+keyName(BIND.tree[0])+'] Ustalık';if(use){G.cp={room:ROOMID,x:o.x+18,y:o.y};G.done[o.id]=1;p.hp=maxHp();p.qi=Math.max(p.qi,50);p.pot=maxPot();G.slain={};E=[];SPAWNS.forEach((s,i)=>E.push(mkEnemy(s[0],s[1],i,s[2])));Snd.sfx('bell');toast('Dinlendin · Can ve iksirler yenilendi');save()}return}
    if(o.k==='C'){if(G.done[o.id])continue;G.hint=kn+' Sandığı aç';if(use){G.done[o.id]=1;const rw=(ROOM.chests||[])[o.i]||{mp:5},msg=[];if(rw.mp){G.mp+=rw.mp;msg.push('+'+rw.mp+' Ustalık')}if(rw.pot){p.pot=maxPot();msg.push('İksirler doldu')}if(rw.qi){G.items.altar=(G.items.altar||0)+1;p.qi=maxQi();msg.push('+10 azami iç enerji')}
      Snd.sfx('heart');shake(3);ring(o.x,o.y-8,26,'#ffd860',14);sparks(o.x,o.y-10,'#ffe090',20,3);for(let k=0;k<msg.length;k++)popup(msg[k],o.x,o.y-30-k*10,'#ffd860');save()}return}
    if(o.k==='T'){G.hint=kn+' Yazıtı oku';if(use){const L=(ROOM.lore||[])[o.i]||[['YAZIT','Yazı silinmiş...']],first=!G.done[o.id];G.done[o.id]=1;if(first)G.mp+=1;Snd.sfx('ui');say(L,first?()=>{toast('Bilgi edindin: +1 Ustalık');save()}:null)}return}
@@ -1405,7 +1405,7 @@ function say(lines,done){G.dlg={lines,i:0,ch:0,done};G.prevScene=G.scene==='dial
 function toast(s){G.msg=s;G.msgT=220}
 function shake(v){if(G.shakeOn)G.shake=Math.max(G.shake,v)}
 /* ---------- SAVE ---------- */
-function save(){if(G.mode==='train')return;try{localStorage.setItem(STORY_SLOT,JSON.stringify({sk:G.sk,mp:G.mp,cp:G.cp,lore:G.lore,bossDead:G.bossDead,style:P?P.style:0,done:G.done,items:G.items,visited:G.visited,playT:G.playT,marks:G.marks||[],w3:1,w4:1,w6:1,sf20:1,styles:G.styles,loadout:G.loadout,sxp:G.sxp,mmet:G.mmet,shadow:G.shadow}))}catch(e){}}
+function save(){if(G.mode==='train')return;try{localStorage.setItem(STORY_SLOT,JSON.stringify({sk:G.sk,mp:G.mp,cp:G.cp,lore:G.lore,bossDead:G.bossDead,slain:G.slain||{},style:P?P.style:0,done:G.done,items:G.items,visited:G.visited,playT:G.playT,marks:G.marks||[],w3:1,w4:1,w6:1,sf20:1,styles:G.styles,loadout:G.loadout,sxp:G.sxp,mmet:G.mmet,shadow:G.shadow}))}catch(e){}}
 function loadSave(){try{return JSON.parse(localStorage.getItem(STORY_SLOT)||'null')}catch(e){return null}}
 /* ==========================================================
    HitboxManager — attack boxes vs hurt boxes (debug-drawable)
@@ -2171,7 +2171,7 @@ say([['DEMİR YUMRUK','Kai... Tarikat bize "daha güçlü" olmayı vaat etti. Be
 function resetState(){G.finishStamp=null;G.slow=0;G.hs=0;G.trans=null;G.doorCd=0;Defense.turtle=0;Defense.exposed=0;Combo.reset();Combo.pp=0;Hitbox.dbg=[]}
 function resetWorld(){resetState();const p=P,x=p.x,y=p.y;World.enter(ROOMID||'school',null,{x,y})}
 for(const [k,v] of Object.entries({"shield": "e_shield", "bomber": "e_cast", "leaper": "e_dive", "brute": "e_axe", "wraith": "e_reach", "mb_shui": "e_wave", "mb_huo": "e_rise", "mb_lin": "e_snake", "mb_gang": "e_bash", "mb_mei": "e_shadow", "mb_tie": "e_combo"}))if(ET[k])ET[k].akind=v;
-function startGame(load){G.rewardUntil=0;TREE2.V.tab=0;TREE2.V.foc='main';const s=load?loadSave():null;G.mode='story';G.sk=s?s.sk:{};G.mp=s?s.mp:0;G.cp=s?s.cp:null;G.lore=s?s.lore:[];G.bossDead=s?s.bossDead:false;G.done=s?(s.done||{}):{};G.items=s?(s.items||{}):{};G.visited=s?(s.visited||{}):{};G.marks=s&&s.marks||[];G.playT=s&&s.playT||0;if(s&&!s.w6){G.done={};G.visited={};G.cp=null;G.marks=[];for(const k of['hearts','altar','tea'])delete G.items[k];setTimeout(()=>toast('Dünya yeniden kuruldu: yetenekler ve puanlar korundu, keşif sıfırlandı'),600)}G.lastRank=null;
+function startGame(load){G.rewardUntil=0;TREE2.V.tab=0;TREE2.V.foc='main';const s=load?loadSave():null;G.mode='story';G.sk=s?s.sk:{};G.mp=s?s.mp:0;G.cp=s?s.cp:null;G.lore=s?s.lore:[];G.bossDead=s?s.bossDead:false;G.done=s?(s.done||{}):{};G.items=s?(s.items||{}):{};G.visited=s?(s.visited||{}):{};G.marks=s&&s.marks||[];G.playT=s&&s.playT||0;G.slain=s&&s.slain||{};if(s&&!s.w6){G.done={};G.visited={};G.cp=null;G.marks=[];for(const k of['hearts','altar','tea'])delete G.items[k];setTimeout(()=>toast('Dünya yeniden kuruldu: yetenekler ve puanlar korundu, keşif sıfırlandı'),600)}G.lastRank=null;
  P=newPlayer(0,0);P.style=s?s.style:0;resetState();G.scene='play';
  if(G.cp)World.enter(G.cp.room,null,{x:G.cp.x,y:G.cp.y});else World.enter('o_giris');Snd.music('temple');
  if(!s)say([['NARRATÖR','Yüz yıl önce ustalar Kara Ejderha\'yı beş mühürle bağladı. Birinci mühür, Gölge Yumruk Okulu\'nun altındaydı.'],['NARRATÖR','Sonra Kara Ejderha Tarikatı gülümseyerek geldi... ve bir sabah okulun çanı çalmadı.'],['KAI','Usta Wen avluda tek başına bekledi. Ben uyandığımda okul yoktu.'],['USTA WEN','Kai... git. Yumruğunu öfkeyle değil, ruhunla kaldır.'],['USTA WEN','Gerçek güç, kendine hâkim olmaktır.'],['KAI','Söz, Usta. Onları bulacağım.']])}
@@ -9054,6 +9054,23 @@ BART.mb_shuang={
   return oEntBF.apply(this,arguments)};
  window.BOSSFIX={realKill};
 }catch(err){console.error('bossfix',err)}})();
+
+// Öldürülen oda düşmanları yalnızca Ki Taşı'nda dinlenince geri gelir
+(()=>{try{
+ if(!G.slain)G.slain={};
+ const oEntS=World.enter.bind(World);
+ World.enter=function(id){const r=oEntS.apply(this,arguments);
+  if(G.mode==='story'){const L=G.slain&&G.slain[ROOMID];
+   for(const e of E)if(typeof e.i==='number')e.sroom=ROOMID;
+   if(L&&L.length)E=E.filter(e=>!(typeof e.i==='number'&&L.includes(e.i)))}
+  return r};
+ const oStS=step;step=function(){const r=oStS.apply(this,arguments);
+  if(G.mode==='story'&&typeof E!=='undefined'&&E.length){
+   for(const e of E){if(e._sl||typeof e.i!=='number'||e.boss)continue;if(!e.sroom)e.sroom=ROOMID;
+    if(e.hp<=0||e.st==='dead'){e._sl=1;const L=G.slain[e.sroom]||(G.slain[e.sroom]=[]);if(!L.includes(e.i))L.push(e.i)}}}
+  return r};
+ window.SLAIN={reset(){G.slain={}}};
+}catch(err){console.error('slain',err)}})();
 
 </script>
 </body></html>
