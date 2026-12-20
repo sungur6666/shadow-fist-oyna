@@ -9073,5 +9073,138 @@ BART.mb_shuang={
 }catch(err){console.error('slain',err)}})();
 
 </script>
+<script>
+/* ===== v3.69 KAI YENİ GÖVDE — koyu gi, uçuşan kırmızı atkı, topuz, sargılı kollar =====
+   drawFighter iskeleti aynen kullanılır (bütün hareketler değişmeden çalışır); yalnızca Kai'nin çizimi değişir. */
+try{(()=>{
+const OL='#0c0810',BW=240,BH=200,OX=120,OY=150;
+const mk=()=>{const c=document.createElement('canvas');c.width=BW;c.height=BH;return c};
+const BUF=mk(),TIN=mk(),OUT=mk(),BX=BUF.getContext('2d'),TX=TIN.getContext('2d'),UX=OUT.getContext('2d');
+const N={gi:['#3b3a4a','#24232f','#5a5970'],pa:['#34333f','#201f29','#4c4b5e'],red:['#c62c36','#7c1622','#ec6460'],sk:['#e2a57c','#b0704e','#f6cba4'],
+ hair:['#17151e','#0e0c14','#3a3850'],wr:['#a9adb6','#6c707a','#d8dce2'],bt:['#8c2029','#541019','#b83a3e'],strap:'#2a0c10',eye:'#14101a',eyeW:'#f4f0ea'};
+const SH={gi:['#2e2a3c','#1b1824','#4a4460'],pa:['#262232','#17141e','#3e3850'],red:['#9b59d8','#55298a','#c99cf2'],sk:N.sk,
+ hair:['#1c1728','#100c18','#40365a'],wr:['#7c7690','#4c4660','#a8a2c0'],bt:['#4a2a6e','#2a1642','#6c44a0'],strap:'#160c22',eye:'#dfaaff',eyeW:'#f5ddff'};
+const poly=(pts,c,ox,oy)=>{ox=ox||0;oy=oy||0;let y0=1e9,y1=-1e9;for(const p of pts){if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1]}y0=Math.floor(y0);y1=Math.ceil(y1);BX.fillStyle=c;
+ for(let y=y0;y<=y1;y++){const yy=y+.5,xs=[];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];if((a[1]<=yy&&b[1]>yy)||(b[1]<=yy&&a[1]>yy))xs.push(a[0]+(yy-a[1])*(b[0]-a[0])/(b[1]-a[1]))}xs.sort((p,q)=>p-q);
+  for(let k=0;k+1<xs.length;k+=2){const xa=Math.round(xs[k]),xb=Math.round(xs[k+1]);if(xb>xa)BX.fillRect(xa+ox,y+oy,xb-xa,1)}}};
+const limb=(a,b,w1,w2)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;return[[a[0]+nx*w1/2,a[1]+ny*w1/2],[b[0]+nx*w2/2,b[1]+ny*w2/2],[b[0]-nx*w2/2,b[1]-ny*w2/2],[a[0]-nx*w1/2,a[1]-ny*w1/2]]};
+// gölgeli parça: koyu taban, üstüne 1px sol-üste kaydırılmış ana renk
+const part=(p,C,dk)=>{if(dk){poly(p,C[1])}else{poly(p,C[1]);poly(p,C[0],-1,-1)}};
+const px=(x,y,c,w,h)=>{BX.fillStyle=c;BX.fillRect(Math.round(x),Math.round(y),w||1,h||1)};
+const line=(a,b,c,th)=>{const n=Math.max(1,Math.ceil(Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]))));th=th||1;BX.fillStyle=c;for(let i=0;i<=n;i++)BX.fillRect(Math.round(a[0]+(b[0]-a[0])*i/n-(th-1)/2),Math.round(a[1]+(b[1]-a[1])*i/n-(th-1)/2),th,th)};
+const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+const HEAD=[
+"...HH.......",
+"..HhHH......",
+"..HHHH......",
+"...RR.......",
+"..HHHHHH.H..",
+".HHhhHHHHHH.",
+".HHHhHHHHHH.",
+"HHHHHHHHHHH.",
+"HHHHHHHHHSH.",
+".HHHHSHSSSS.",
+".HHHsSSSWES.",
+".HHssSSSSSSS",
+"..HHsSSSSSS.",
+"...ssSSSSS..",
+".....sSSS..."];
+// atkı kuyrukları: çağıranın uzayında basit zincir fiziği
+function tails(o,S,ax,ay,face,n,seg,key,ph){
+ let L=S&&S[key];const reset=!L||Math.abs(L[0].x-ax)>40||Math.abs(L[0].y-ay)>40;
+ if(!S||reset){L=[];for(let i=0;i<n;i++)L.push({x:ax-face*i*seg,y:ay+i*1.2,px:ax-face*i*seg,py:ay+i*1.2});if(S){S[key]=L;S[key+'t']=-1}}
+ const tt=(typeof G!=='undefined'?G.t:0);
+ if(!S){const t=o.t||0,lag=Math.max(-3,Math.min(3,(o.vx||0)*face*2));for(let i=1;i<n;i++){L[i].x=ax-face*(i*seg*.9+lag*i*.3);L[i].y=ay+i*1.1+Math.sin(t*.18+ph-i*.9)*i*.5}L[0].x=ax;L[0].y=ay;return L}
+ if(S[key+'t']!==tt){S[key+'t']=tt;L[0].px=L[0].x;L[0].py=L[0].y;L[0].x=ax;L[0].y=ay;
+  for(let i=1;i<n;i++){const p=L[i],vx=(p.x-p.px)*.86,vy=(p.y-p.py)*.86;p.px=p.x;p.py=p.y;p.x+=vx-face*.07+Math.sin(tt*.09+ph+i*.8)*.08;p.y+=vy+.26+Math.sin(tt*.16+ph-i*1.1)*.3}
+  for(let k=0;k<2;k++)for(let i=1;i<n;i++){const a=L[i-1],p=L[i];let dx=p.x-a.x,dy=p.y-a.y;const d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;p.x=a.x+dx*seg;p.y=a.y+dy*seg}}
+ else{L[0].x=ax;L[0].y=ay}
+ return L}
+function ribbon(L,inv,w0,w1,C){const pts=L.map(p=>{const q=inv.transformPoint(new DOMPoint(p.x,p.y));return[q.x,q.y]});
+ for(let i=0;i<pts.length-1;i++){const k0=i/(pts.length-1),k1=(i+1)/(pts.length-1);const q=limb(pts[i],pts[i+1],w0+(w1-w0)*k0,w0+(w1-w0)*k1);poly(q,C[0]);if(i%2===0)line(pts[i],pts[i+1],C[2]);else line([pts[i][0],pts[i][1]+1],[pts[i+1][0],pts[i+1][1]+1],C[1])}}
+function hand(e,hd,C){const x=e[2],y=e[3];let dx=e[2]-e[0],dy=e[3]-e[1];const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;const nx=-dy,ny=dx,sk=C.sk;
+ px(x-1.5,y-1.5,sk[1],3,3);px(x-1.5,y-1.5,sk[0],3,2);px(x-1.5,y-1.5,sk[2],1,1);
+ if(hd==='spear')line([x,y],[x+dx*4.5,y+dy*4.5],sk[0],2);
+ else if(hd==='claw'){for(const k of[-1.7,0,1.7])line([x+dx*1.5+nx*k,y+dy*1.5+ny*k],[x+dx*3+nx*k*1.3,y+dy*3+ny*k*1.3+.9],sk[0])}
+ else if(hd==='beak')line([x+dx*1.5,y+dy*1.5],[x+dx*2.5,y+dy*2.5+2.6],sk[0]);
+ else if(hd==='vert'){px(x-1.5,y-3,sk[0],3,6);px(x-1.5,y+2,sk[1],3,1)}
+ else if(hd==='cup'){line([x+dx*1.5,y+dy*1.5],[x+dx*2.7+nx*1.5,y+dy*2.7+ny*1.5],sk[0]);line([x+dx*1.5,y+dy*1.5],[x+dx*2.7-nx*1.5,y+dy*2.7-ny*1.5],sk[0])}
+ else if(hd==='monkey'){for(const k of[-1.2,1.2])line([x+dx*1.5+nx*k,y+dy*1.5+ny*k],[x+dx*2.2+nx*k,y+dy*2.2+ny*k+1.8],sk[0])}
+ else if(hd==='hook'){line([x+dx*1.2,y+dy*1.2],[x+dx*2,y+dy*2+3.2],sk[0],2);line([x+dx*2,y+dy*2+3.2],[x+dx,y+dy+4.4],sk[0])}
+ else if(hd==='dragon'){line([x+dx*1.5-nx*1.6,y+dy*1.5-ny*1.6],[x+dx*1.5+nx*1.6,y+dy*1.5+ny*1.6],sk[0],2);line([x+dx*2.5+nx*1.2,y+dy*2.5+ny*1.2],[x+dx*3.6,y+dy*3.6+1],sk[0])}}
+function arm(e,sx,sy,C,back,hd){const S=[sx,sy],E=[e[0],e[1]],Hn=[e[2],e[3]],sl=lerp(S,E,.72);
+ const sk=back?[C.sk[1],C.sk[1],C.sk[1]]:C.sk,wr=back?[C.wr[1],C.wr[1],C.wr[1]]:C.wr,gi=back?[C.gi[1],C.gi[1],C.gi[1]]:C.gi;
+ part(limb(sl,E,3,3),sk,back);
+ part(limb(E,Hn,3.6,3),wr,back);
+ if(!back){const d=[Hn[0]-E[0],Hn[1]-E[1]],l=Math.hypot(d[0],d[1])||1,n=[-d[1]/l,d[0]/l];for(const k of[.3,.62]){const c=lerp(E,Hn,k);line([c[0]+n[0]*1.6,c[1]+n[1]*1.6],[c[0]-n[0]*1.6,c[1]-n[1]*1.6],C.wr[1])}}
+ part(limb(S,sl,4.6,5),gi,back);
+ if(!back){const a=lerp(S,sl,.15),b=lerp(S,sl,.85);line([a[0]-1,a[1]-1],[b[0]-1,b[1]-1],C.gi[2])}
+ hand(e,hd,back?{sk:[C.sk[1],C.sk[1],C.sk[1]]}:C)}
+function leg(k,hx,hy,C,back){const Hp=[hx,hy],K=[k[0],k[1]],F=[k[2],k[3]-2],A=lerp(K,F,.5);
+ const pa=back?[C.pa[1],C.pa[1],C.pa[1]]:C.pa,bt=back?[C.bt[1],C.bt[1],C.bt[1]]:C.bt;
+ part(limb(A,F,3.6,3.4),bt,back);
+ poly([[k[2]-2,k[3]-3],[k[2]+3.5,k[3]-3],[k[2]+4.5,k[3]-1],[k[2]+4.5,k[3]],[k[2]-2,k[3]]],bt[1]);poly([[k[2]-2,k[3]-3],[k[2]+3.5,k[3]-3],[k[2]+4.5,k[3]-1],[k[2]-2,k[3]-1]],bt[0]);
+ if(!back){const m=lerp(A,F,.45);line([m[0]-2,m[1]],[m[0]+2,m[1]],C.strap);px(k[2]-1,k[3]-3,C.bt[2],3,1)}
+ part(limb(Hp,K,6.4,6.6),pa,back);
+ part(limb(K,A,6.6,4.4),pa,back);
+ if(!back){const a=lerp(Hp,K,.2),b=lerp(Hp,K,.9);line([a[0]-2,a[1]],[b[0]-2.4,b[1]],C.pa[2]);const c=lerp(K,A,.2);line([c[0]-2,c[1]+1],[c[0]+2,c[1]+2],C.pa[1]);line([A[0]-2,A[1]],[A[0]+2,A[1]],C.pa[1])}}
+function body(o,j,C,inv,T){const {hx,hy,shX,shY,cx,cy,hF,hB,eF,eB,kF,kB}=j,t=o.t||0,face=o.face||1;
+ const lag=Math.max(-3,Math.min(3,(o.vx||0)*face*2)),wv=Math.sin(t*.18),form=o.form||0;
+ // atkı kuyrukları (en arkada)
+ const an=T.transformPoint(new DOMPoint(shX-3,shY-1)),sgn=Math.sign(T.a)||1;
+ if(!o.rot){const S=o.sm&&!o.noHair?o.sm:null;
+  const L2=tails(o,S,an.x,an.y+1,sgn,5,3,'_sc2',2.1);ribbon(L2,inv,2.6,1.2,[C.red[1],C.red[1],C.red[0]]);
+  const L1=tails(o,S,an.x,an.y-1,sgn,6,3.2,'_sc1',0);ribbon(L1,inv,3,1.3,C.red)}
+ else{line([shX-3,shY-1],[shX-9,shY+1],C.red[0],2);line([shX-3,shY],[shX-8,shY+4],C.red[1],2)}
+ // topuz kurdelesi
+ line([cx-3,cy-8],[cx-7-lag,cy-9+wv*.6],C.red[0]);line([cx-7-lag,cy-9+wv*.6],[cx-9-lag*1.4,cy-7+wv],C.red[0]);line([cx-3,cy-7],[cx-7-lag*.8,cy-5+wv*.8],C.red[1]);
+ arm(eB,shX-1,shY+1.5,C,true,o.hand);
+ leg(kB,hx-1,hy,C,true);
+ leg(kF,hx+1,hy,C,false);
+ // gövde
+ const tor=[[shX-5,shY+.5],[shX-2.5,shY-1],[shX+3.5,shY-1],[shX+6,shY+.5],[shX+6,shY+4],[hx+5,hy-5],[hx+5,hy+1],[hx-5,hy+1],[hx-5,hy-5],[shX-5.5,shY+4]];
+ poly(tor,C.gi[1]);poly(tor,C.gi[0],-1,0);
+ line([shX+4,shY],[hx-1,hy-5],C.gi[1]);line([shX+5,shY],[hx,hy-5],C.gi[2]);
+ line([shX-4,shY+1],[shX-4.5,shY+5],C.gi[2]);
+ px(shX-1,shY+4,C.red[0],2,1);px(shX-1,shY+5,C.red[1],1,1);
+ // kuşak + düğüm + sarkan uç
+ poly([[hx-5.5,hy-5],[hx+5.5,hy-5],[hx+5.5,hy-1.5],[hx-5.5,hy-1.5]],C.red[1]);poly([[hx-5.5,hy-5],[hx+5.5,hy-5],[hx+5.5,hy-2.5],[hx-5.5,hy-2.5]],C.red[0]);line([hx-4,hy-5],[hx+3,hy-5],C.red[2]);
+ px(hx+2,hy-5,C.red[2],3,3);px(hx+2,hy-3,C.red[1],3,1);
+ line([hx+3,hy-2],[hx+3-lag*.5,hy+2+wv*.5],C.red[0],2);line([hx+3-lag*.5,hy+2+wv*.5],[hx+3-lag,hy+4+wv],C.red[1]);
+ // boyun + atkı sargısı
+ px(shX+1,shY-4,C.sk[1],3,4);
+ const wrp=[[shX-5,shY-1.5],[shX-1,shY-3.5],[shX+4,shY-3.5],[shX+7,shY-1.5],[shX+7,shY+1],[shX+3,shY+3.5],[shX-3,shY+2.5],[shX-5,shY+1]];
+ poly(wrp,C.red[1]);poly(wrp,C.red[0],0,-1);line([shX-3,shY-2.5],[shX+3,shY-3],C.red[2]);line([shX-2,shY],[shX+5,shY-.5],C.red[1]);
+ // baş (piksel çizim, yerel uzayda)
+ const xx=Math.round(cx)-6,yy=Math.round(cy)-11;const ink={H:C.hair[0],h:C.hair[2],S:C.sk[0],s:C.sk[1],R:C.red[0],E:form>=2?C.eye:N.eye,W:form===4?C.eyeW:N.eyeW};
+ for(let r=0;r<HEAD.length;r++)for(let i=0;i<12;i++){const c=ink[HEAD[r][i]];if(c)px(xx+i,yy+r,c)}
+ px(xx+9,yy+12,C.sk[1],2,1);
+ if(o.pose==='hurt')px(cx+2,cy+2,'#673b39',2,1);
+ arm(eF,shX+2,shY+1.5,C,false,o.hand);
+ if(form>=1){const [x,y]=hF;if(form===4){line([eF[0],eF[1]],[x-1,y-1],'#a45be6');px(x,y-1,'#dfaaff')}else if(Math.sin(t*.1)>.1)px(x,y-1,'#a45be6')}}
+const oDF=drawFighter;const DEADPAL={cloth:N.gi[0],dark:N.pa[0],skin:N.sk[0],hair:N.hair[0],accent:N.red[0]};
+drawFighter=function(o){
+ if(!o||o.kit!=='kai'||window.KAI_OLD||!(o.pal===PAL.kai||o.pal===SHADOW_KAI))return oDF.apply(this,arguments);
+ if(o.pose==='dead')return oDF.call(this,Object.assign({},o,{pal:o.pal===SHADOW_KAI?o.pal:DEADPAL}));
+ const W0=g.getTransform(),ga=g.globalAlpha,prev=window.DF_OUT,J={};
+ // zemin gölgesi (özgün çizim görünmez çalıştığı için burada)
+ {const s=o.s||1,gy=o.gy!=null?o.gy:o.y,hg=Math.max(0,Math.min(1,(gy-o.y)/60));if(gy-o.y<18)R(o.x-6*s,gy-1,12*s,1,'rgba(16,12,22,'+(.27*(1-hg))+')')}
+ window.DF_OUT=J;g.globalAlpha=0;let r;
+ try{r=oDF.apply(this,arguments)}finally{window.DF_OUT=prev;g.globalAlpha=ga}
+ if(!J.j||!J.M){g.globalAlpha=ga;return oDF.apply(this,arguments)}
+ try{
+  const T=W0.inverse().multiply(J.M),ox=Math.round(o.x)-OX,oy=Math.round(o.y)-OY,C=(o.form===4||o.pal===SHADOW_KAI)?SH:N;
+  BX.setTransform(1,0,0,1,0,0);BX.clearRect(0,0,BW,BH);BX.imageSmoothingEnabled=false;
+  BX.setTransform(T.a,T.b,T.c,T.d,T.e-ox,T.f-oy);
+  body(o,J.j,C,T.inverse(),T);
+  TX.setTransform(1,0,0,1,0,0);TX.globalCompositeOperation='source-over';TX.clearRect(0,0,BW,BH);TX.drawImage(BUF,0,0);TX.globalCompositeOperation='source-in';TX.fillStyle=o.flash>0?'#ffffff':OL;TX.fillRect(0,0,BW,BH);
+  UX.setTransform(1,0,0,1,0,0);UX.clearRect(0,0,BW,BH);for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]])UX.drawImage(TIN,dx,dy);UX.drawImage(o.flash>0?TIN:BUF,0,0);
+  g.save();g.setTransform(W0);g.imageSmoothingEnabled=false;g.globalAlpha=ga;g.drawImage(OUT,ox,oy);g.restore();
+ }catch(err){console.error('kainew',err);g.globalAlpha=ga}
+ return r};
+window.KAI_NEW=1;
+})()}catch(err){console.error("kainew",err)}
+
+</script>
 </body></html>
 
