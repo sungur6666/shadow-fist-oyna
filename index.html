@@ -9079,7 +9079,8 @@ BART.mb_shuang={
 try{(()=>{
 const OL='#0c0810',BW=136,BH=116,OX=68,OY=88;
 const mk=()=>{const c=document.createElement('canvas');c.width=BW;c.height=BH;return c};
-const BUF=mk(),TIN=mk(),OUT=mk(),BX=BUF.getContext('2d'),TX=TIN.getContext('2d'),UX=OUT.getContext('2d');
+const BUF=mk(),TIN=mk(),OUT=mk(),HL=mk(),BX=BUF.getContext('2d'),TX=TIN.getContext('2d'),UX=OUT.getContext('2d'),HX=HL.getContext('2d');
+const edge=(dx,dy,col)=>{HX.globalCompositeOperation='source-over';HX.clearRect(0,0,BW,BH);HX.drawImage(BUF,0,0);HX.globalCompositeOperation='destination-out';HX.drawImage(BUF,dx,dy);HX.globalCompositeOperation='source-in';HX.fillStyle=col;HX.fillRect(0,0,BW,BH);UX.drawImage(HL,0,0)};
 const N={gi:['#3b3a4a','#24232f','#5a5970'],pa:['#34333f','#201f29','#4c4b5e'],red:['#c62c36','#7c1622','#ec6460'],sk:['#e2a57c','#b0704e','#f6cba4'],
  hair:['#17151e','#0e0c14','#3a3850'],wr:['#a9adb6','#6c707a','#d8dce2'],bt:['#8c2029','#541019','#b83a3e'],strap:'#2a0c10',eye:'#14101a',eyeW:'#f4f0ea'};
 const SH={gi:['#2e2a3c','#1b1824','#4a4460'],pa:['#262232','#17141e','#3e3850'],red:['#9b59d8','#55298a','#c99cf2'],sk:N.sk,
@@ -9095,31 +9096,31 @@ const line=(a,b,c,th)=>{const n=Math.max(1,Math.ceil(Math.max(Math.abs(b[0]-a[0]
 const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
 const HEAD=[
 "...HH.......",
-"..HhHH......",
+"..HhhH......",
 "..HHHH......",
 "...RR.......",
 "..HHHHHH.H..",
 ".HHhhHHHHHH.",
-".HHHhHHHHHH.",
+".HHHhhHHHHH.",
 "HHHHHHHHHHH.",
 "HHHHHHHHHSH.",
-".HHHHSHSSSS.",
+".HHHHSHSBBS.",
 ".HHHsSSSWES.",
 ".HHssSSSSSSS",
 "..HHsSSSSSS.",
-"...ssSSSSS..",
+"...ssSSSMS..",
 ".....sSSS..."];
 // atkı kuyrukları: çağıranın uzayında basit zincir fiziği
 function tails(o,S,ax,ay,face,n,seg,key,ph){
  let L=S&&S[key];const reset=!L||Math.abs(L[0].x-ax)>40||Math.abs(L[0].y-ay)>40;
  if(!S||reset){L=[];for(let i=0;i<n;i++)L.push({x:ax-face*i*seg,y:ay+i*1.2,px:ax-face*i*seg,py:ay+i*1.2});if(S){S[key]=L;S[key+'t']=-1}}
  const tt=(typeof G!=='undefined'?G.t:0);
- if(!S){const t=o.t||0,lag=Math.max(-3,Math.min(3,(o.vx||0)*face*2));for(let i=1;i<n;i++){L[i].x=ax-face*(i*seg*.9+lag*i*.3);L[i].y=ay+i*1.1+Math.sin(t*.18+ph-i*.9)*i*.5}L[0].x=ax;L[0].y=ay;return L}
+ if(!S){const t=o.t||0,lag=Math.max(-3,Math.min(3,(o.vx||0)*face*2));for(let i=1;i<n;i++){L[i].x=ax-face*(i*seg*.9+lag*i*.3);L[i].y=ay+i*1.3+Math.sin(t*.2+ph-i*.9)*i*.45}L[0].x=ax;L[0].y=ay;return L}
  if(S[key+'t']!==tt){S[key+'t']=tt;L[0].px=L[0].x;L[0].py=L[0].y;L[0].x=ax;L[0].y=ay;
-  for(let i=1;i<n;i++){const p=L[i],vx=(p.x-p.px)*.86,vy=(p.y-p.py)*.86;p.px=p.x;p.py=p.y;p.x+=vx-face*.07+Math.sin(tt*.09+ph+i*.8)*.08;p.y+=vy+.26+Math.sin(tt*.16+ph-i*1.1)*.3}
+  for(let i=1;i<n;i++){const p=L[i],vx=(p.x-p.px)*.9,vy=(p.y-p.py)*.9;p.px=p.x;p.py=p.y;const k=i/(n-1);p.x+=vx-face*(.02+.03*k)+Math.sin(tt*.08+ph+i*.7)*.14*k;p.y+=vy+.24+Math.sin(tt*.21+ph-i*1.05)*(.18+.5*k)}
   for(let k=0;k<2;k++)for(let i=1;i<n;i++){const a=L[i-1],p=L[i];let dx=p.x-a.x,dy=p.y-a.y;const d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;p.x=a.x+dx*seg;p.y=a.y+dy*seg}}
  else{L[0].x=ax;L[0].y=ay}
- return L}
+ const gw=(key==='_sc2'?1.5:0);return L.map((p,i)=>{const k=i/(n-1);return{x:p.x+Math.cos(tt*.13+ph+i*.6)*1.1*k,y:p.y+Math.sin(tt*.24+ph-i*1.15)*2.4*k+gw*k*k*4}})}
 function ribbon(L,inv,w0,w1,C){const pts=L.map(p=>{const q=inv.transformPoint(new DOMPoint(p.x,p.y));return[q.x,q.y]});
  for(let i=0;i<pts.length-1;i++){const k0=i/(pts.length-1),k1=(i+1)/(pts.length-1);const q=limb(pts[i],pts[i+1],w0+(w1-w0)*k0,w0+(w1-w0)*k1);poly(q,C[0]);if(i%2===0)line(pts[i],pts[i+1],C[2]);else line([pts[i][0],pts[i][1]+1],[pts[i+1][0],pts[i+1][1]+1],C[1])}}
 function hand(e,hd,C){const x=e[2],y=e[3];let dx=e[2]-e[0],dy=e[3]-e[1];const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;const nx=-dy,ny=dx,sk=C.sk;
@@ -9137,24 +9138,26 @@ function arm(e,sx,sy,C,back,hd){const S=[sx,sy],E=[e[0],e[1]],Hn=[e[2],e[3]],sl=
  part(limb(sl,E,3,3),sk,back);
  part(limb(E,Hn,3.6,3),wr,back);
  if(!back){const d=[Hn[0]-E[0],Hn[1]-E[1]],l=Math.hypot(d[0],d[1])||1,n=[-d[1]/l,d[0]/l];for(const k of[.3,.62]){const c=lerp(E,Hn,k);line([c[0]+n[0]*1.6,c[1]+n[1]*1.6],[c[0]-n[0]*1.6,c[1]-n[1]*1.6],C.wr[1])}}
- part(limb(S,sl,4.6,5),gi,back);
+ part(limb(S,sl,4.6,5),gi,back);{const d=[E[0]-S[0],E[1]-S[1]],l=Math.hypot(d[0],d[1])||1,n=[-d[1]/l,d[0]/l];line([sl[0]+n[0]*2.3,sl[1]+n[1]*2.3],[sl[0]-n[0]*2.3,sl[1]-n[1]*2.3],back?C.red[1]:C.red[0])}
  if(!back){const a=lerp(S,sl,.15),b=lerp(S,sl,.85);line([a[0]-1,a[1]-1],[b[0]-1,b[1]-1],C.gi[2])}
  hand(e,hd,back?{sk:[C.sk[1],C.sk[1],C.sk[1]]}:C)}
 function leg(k,hx,hy,C,back){const Hp=[hx,hy],K=[k[0],k[1]],F=[k[2],k[3]-2],A=lerp(K,F,.5);
  const pa=back?[C.pa[1],C.pa[1],C.pa[1]]:C.pa,bt=back?[C.bt[1],C.bt[1],C.bt[1]]:C.bt;
  part(limb(A,F,3.6,3.4),bt,back);
  poly([[k[2]-2,k[3]-3],[k[2]+3.5,k[3]-3],[k[2]+4.5,k[3]-1],[k[2]+4.5,k[3]],[k[2]-2,k[3]]],bt[1]);poly([[k[2]-2,k[3]-3],[k[2]+3.5,k[3]-3],[k[2]+4.5,k[3]-1],[k[2]-2,k[3]-1]],bt[0]);
- if(!back){const m=lerp(A,F,.45);line([m[0]-2,m[1]],[m[0]+2,m[1]],C.strap);px(k[2]-1,k[3]-3,C.bt[2],3,1)}
+ if(!back){for(const q of[.25,.65]){const m=lerp(A,F,q);line([m[0]-2,m[1]],[m[0]+2,m[1]],C.strap)}px(k[2]-1,k[3]-3,C.bt[2],3,1);px(k[2]+2,k[3]-2,C.bt[2],2,1)}
  part(limb(Hp,K,6.4,6.6),pa,back);
  part(limb(K,A,6.6,4.4),pa,back);
- if(!back){const a=lerp(Hp,K,.2),b=lerp(Hp,K,.9);line([a[0]-2,a[1]],[b[0]-2.4,b[1]],C.pa[2]);const c=lerp(K,A,.2);line([c[0]-2,c[1]+1],[c[0]+2,c[1]+2],C.pa[1]);line([A[0]-2,A[1]],[A[0]+2,A[1]],C.pa[1])}}
-function body(o,j,C,inv,T){const {hx,hy,shX,shY,cx,cy,hF,hB,eF,eB,kF,kB}=j,t=o.t||0,face=o.face||1;
+ if(!back){const a=lerp(Hp,K,.2),b=lerp(Hp,K,.9);line([a[0]-2,a[1]],[b[0]-2.4,b[1]],C.pa[2]);const c=lerp(K,A,.2);line([c[0]-2,c[1]+1],[c[0]+2,c[1]+2],C.pa[1]);line([A[0]-2,A[1]],[A[0]+2,A[1]],C.pa[1]);line([K[0]-2,K[1]-1],[K[0]+1,K[1]],C.pa[1]);line([A[0]-3,A[1]-1],[A[0]+3,A[1]-1],C.pa[2])}}
+function body(o,j0,C,inv,T){const t=o.t||0,face=o.face||1,idle=o.pose==='idle',br=idle?(Math.sin(t*.075)>.25?1:0):0;
+ const j=br?Object.assign({},j0,{shY:j0.shY+br,cy:j0.cy+br,eF:[j0.eF[0],j0.eF[1]+br,j0.eF[2],j0.eF[3]],eB:[j0.eB[0],j0.eB[1]+br,j0.eB[2],j0.eB[3]]}):j0;
+ const {hx,hy,shX,shY,cx,cy,hF,hB,eF,eB,kF,kB}=j,blink=(o.pose!=='atk'&&o.pose!=='hurt')&&((t+((o.x|0)%7))%190)<5;
  const lag=Math.max(-3,Math.min(3,(o.vx||0)*face*2)),wv=Math.sin(t*.18),form=o.form||0;
  // atkı kuyrukları (en arkada)
- const an=T.transformPoint(new DOMPoint(shX-3,shY-1)),sgn=Math.sign(T.a)||1;
+ const an=T.transformPoint(new DOMPoint(shX-3,shY-1-br)),sgn=Math.sign(T.a)||1;
  if(!o.rot){const S=o.sm&&!o.noHair?o.sm:null;
-  const L2=tails(o,S,an.x,an.y+1,sgn,5,3,'_sc2',2.1);ribbon(L2,inv,2.6,1.2,[C.red[1],C.red[1],C.red[0]]);
-  const L1=tails(o,S,an.x,an.y-1,sgn,6,3.2,'_sc1',0);ribbon(L1,inv,3,1.3,C.red)}
+  const L2=tails(o,S,an.x,an.y+1,sgn,7,2.5,'_sc2',2.1);ribbon(L2,inv,2.4,1,[C.red[1],C.red[1],C.red[0]]);
+  const L1=tails(o,S,an.x,an.y-1,sgn,8,2.6,'_sc1',0);ribbon(L1,inv,2.8,1.2,C.red)}
  else{line([shX-3,shY-1],[shX-9,shY+1],C.red[0],2);line([shX-3,shY],[shX-8,shY+4],C.red[1],2)}
  // topuz kurdelesi
  line([cx-3,cy-8],[cx-7-lag,cy-9+wv*.6],C.red[0]);line([cx-7-lag,cy-9+wv*.6],[cx-9-lag*1.4,cy-7+wv],C.red[0]);line([cx-3,cy-7],[cx-7-lag*.8,cy-5+wv*.8],C.red[1]);
@@ -9166,7 +9169,7 @@ function body(o,j,C,inv,T){const {hx,hy,shX,shY,cx,cy,hF,hB,eF,eB,kF,kB}=j,t=o.t
  poly(tor,C.gi[1]);poly(tor,C.gi[0],-1,0);
  line([shX+4,shY],[hx-1,hy-5],C.gi[1]);line([shX+5,shY],[hx,hy-5],C.gi[2]);
  line([shX-4,shY+1],[shX-4.5,shY+5],C.gi[2]);
- px(shX-1,shY+4,C.red[0],2,1);px(shX-1,shY+5,C.red[1],1,1);
+ px(shX-1,shY+4,C.red[0],2,1);px(shX-1,shY+5,C.red[1],1,1);line([hx-4,hy-6],[hx+4,hy-6],C.gi[1]);line([shX+1,shY+6],[shX+3,shY+8],C.gi[1]);px(hx-4,hy,C.gi[2],3,1);
  // kuşak + düğüm + sarkan uç
  poly([[hx-5.5,hy-5],[hx+5.5,hy-5],[hx+5.5,hy-1.5],[hx-5.5,hy-1.5]],C.red[1]);poly([[hx-5.5,hy-5],[hx+5.5,hy-5],[hx+5.5,hy-2.5],[hx-5.5,hy-2.5]],C.red[0]);line([hx-4,hy-5],[hx+3,hy-5],C.red[2]);
  px(hx+2,hy-5,C.red[2],3,3);px(hx+2,hy-3,C.red[1],3,1);
@@ -9174,11 +9177,11 @@ function body(o,j,C,inv,T){const {hx,hy,shX,shY,cx,cy,hF,hB,eF,eB,kF,kB}=j,t=o.t
  // boyun + atkı sargısı
  px(shX+1,shY-4,C.sk[1],3,4);
  const wrp=[[shX-5,shY-1.5],[shX-1,shY-3.5],[shX+4,shY-3.5],[shX+7,shY-1.5],[shX+7,shY+1],[shX+3,shY+3.5],[shX-3,shY+2.5],[shX-5,shY+1]];
- poly(wrp,C.red[1]);poly(wrp,C.red[0],0,-1);line([shX-3,shY-2.5],[shX+3,shY-3],C.red[2]);line([shX-2,shY],[shX+5,shY-.5],C.red[1]);
+ poly(wrp,C.red[1]);poly(wrp,C.red[0],0,-1);line([shX-3,shY-2.5],[shX+3,shY-3],C.red[2]);line([shX-2,shY],[shX+5,shY-.5],C.red[1]);line([shX-4,shY+1],[shX+1,shY+2],C.red[1]);px(shX+5,shY-2,C.red[2],2,1);
  // baş (piksel çizim, yerel uzayda)
- const xx=Math.round(cx)-6,yy=Math.round(cy)-11;const ink={H:C.hair[0],h:C.hair[2],S:C.sk[0],s:C.sk[1],R:C.red[0],E:form>=2?C.eye:N.eye,W:form===4?C.eyeW:N.eyeW};
+ const xx=Math.round(cx)-6,yy=Math.round(cy)-11;const ink={H:C.hair[0],h:C.hair[2],S:C.sk[0],s:C.sk[1],R:C.red[0],B:C.hair[0],M:o.pose==='atk'||o.pose==='hurt'?'#5a2420':C.sk[1],E:blink?C.sk[1]:(form>=2?C.eye:N.eye),W:blink?C.sk[1]:(form===4?C.eyeW:N.eyeW)};
  for(let r=0;r<HEAD.length;r++)for(let i=0;i<12;i++){const c=ink[HEAD[r][i]];if(c)px(xx+i,yy+r,c)}
- px(xx+9,yy+12,C.sk[1],2,1);
+ px(xx+5,yy+11,C.sk[2],2,1);px(xx+3,yy+3,C.red[2],1,1);
  if(o.pose==='hurt')px(cx+2,cy+2,'#673b39',2,1);
  arm(eF,shX+2,shY+1.5,C,false,o.hand);
  if(form>=1){const [x,y]=hF;if(form===4){line([eF[0],eF[1]],[x-1,y-1],'#a45be6');px(x,y-1,'#dfaaff')}else if(Math.sin(t*.1)>.1)px(x,y-1,'#a45be6')}}
@@ -9199,7 +9202,11 @@ drawFighter=function(o){
   body(o,J.j,C,T.inverse(),T);
   TX.setTransform(1,0,0,1,0,0);TX.globalCompositeOperation='source-over';TX.clearRect(0,0,BW,BH);TX.drawImage(BUF,0,0);TX.globalCompositeOperation='source-in';TX.fillStyle=o.flash>0?'#ffffff':OL;TX.fillRect(0,0,BW,BH);
   UX.setTransform(1,0,0,1,0,0);UX.clearRect(0,0,BW,BH);for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]])UX.drawImage(TIN,dx,dy);UX.drawImage(o.flash>0?TIN:BUF,0,0);
-  g.save();g.setTransform(W0);g.imageSmoothingEnabled=false;g.globalAlpha=ga;g.drawImage(OUT,ox,oy);g.restore();
+  if(!(o.flash>0)&&!window.KAI_FLAT){edge(1,1,'rgba(255,232,206,.24)');edge(-1,-1,'rgba(6,2,14,.36)')}
+  let qx=1,qy=1;const S=o.sm;
+  if(S&&typeof G!=='undefined'&&!o.rot){const gy=o.gy!=null?o.gy:o.y,air=gy-o.y>3;if(S._qt!==G.t){S._qt=G.t;const dy=o.y-(S._py==null?o.y:S._py);S._py=o.y;if(!air&&S._air)S._land=7;S._air=air;if(S._land>0)S._land--;S._dy=dy}
+   if(S._land>0){const k=S._land/7;qy=1-.13*k;qx=1+.1*k}else if(air&&S._dy<-2.2){qy=1.07;qx=.95}else if(air&&S._dy>3){qy=1.05;qx=.96}}
+  g.save();g.setTransform(W0);g.imageSmoothingEnabled=false;g.globalAlpha=ga;if(qx===1&&qy===1)g.drawImage(OUT,ox,oy);else g.drawImage(OUT,Math.round(o.x)-OX*qx,Math.round(o.y)-OY*qy,BW*qx,BH*qy);g.restore();
  }catch(err){console.error('kainew',err);g.globalAlpha=ga}
  return r};
 window.KAI_NEW=1;
@@ -9212,7 +9219,8 @@ window.KAI_NEW=1;
 try{(()=>{
 const OL='#0c0810',BW=168,BH=120,OX=84,OY=90;
 const mk=()=>{const c=document.createElement('canvas');c.width=BW;c.height=BH;return c};
-const BUF=mk(),TIN=mk(),OUT=mk(),BX=BUF.getContext('2d'),TX=TIN.getContext('2d'),UX=OUT.getContext('2d');
+const BUF=mk(),TIN=mk(),OUT=mk(),HL=mk(),BX=BUF.getContext('2d'),TX=TIN.getContext('2d'),UX=OUT.getContext('2d'),HX=HL.getContext('2d');
+const edge=(dx,dy,col)=>{HX.globalCompositeOperation='source-over';HX.clearRect(0,0,BW,BH);HX.drawImage(BUF,0,0);HX.globalCompositeOperation='destination-out';HX.drawImage(BUF,dx,dy);HX.globalCompositeOperation='source-in';HX.fillStyle=col;HX.fillRect(0,0,BW,BH);UX.drawImage(HL,0,0)};
 const poly=(pts,c,ox,oy)=>{ox=ox||0;oy=oy||0;let y0=1e9,y1=-1e9;for(const p of pts){if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1]}y0=Math.floor(y0);y1=Math.ceil(y1);BX.fillStyle=c;
  for(let y=y0;y<=y1;y++){const yy=y+.5,xs=[];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];if((a[1]<=yy&&b[1]>yy)||(b[1]<=yy&&a[1]>yy))xs.push(a[0]+(yy-a[1])*(b[0]-a[0])/(b[1]-a[1]))}xs.sort((p,q)=>p-q);
   for(let k=0;k+1<xs.length;k+=2){const xa=Math.round(xs[k]),xb=Math.round(xs[k+1]);if(xb>xa)BX.fillRect(xa+ox,y+oy,xb-xa,1)}}};
@@ -9313,7 +9321,7 @@ drawFighter=function(o){const cf=o&&o.enemyArt&&CFG[o.enemyArt];
   BX.setTransform(1,0,0,1,0,0);BX.clearRect(0,0,BW,BH);BX.imageSmoothingEnabled=false;const sc=o.s||1;BX.setTransform(TM.a/sc,TM.b/sc,TM.c/sc,TM.d/sc,OX+(TM.e-Math.round(o.x))/sc,OY+(TM.f-Math.round(o.y))/sc);
   body(o,J.j,cf,o.pal);
   TX.setTransform(1,0,0,1,0,0);TX.globalCompositeOperation='source-over';TX.clearRect(0,0,BW,BH);TX.drawImage(BUF,0,0);TX.globalCompositeOperation='source-in';TX.fillStyle=fl?'#fff3e4':OL;TX.fillRect(0,0,BW,BH);
-  UX.setTransform(1,0,0,1,0,0);UX.clearRect(0,0,BW,BH);for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]])UX.drawImage(TIN,dx,dy);UX.drawImage(fl?TIN:BUF,0,0);
+  UX.setTransform(1,0,0,1,0,0);UX.clearRect(0,0,BW,BH);for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]])UX.drawImage(TIN,dx,dy);UX.drawImage(fl?TIN:BUF,0,0);if(!fl&&!window.KAI_FLAT){edge(1,1,'rgba(255,232,206,.2)');edge(-1,-1,'rgba(6,2,14,.32)')}
   g.save();g.setTransform(W0);g.imageSmoothingEnabled=false;g.globalAlpha=ga;if(sc===1)g.drawImage(OUT,ox,oy);else g.drawImage(OUT,Math.round(o.x)-OX*sc,Math.round(o.y)-OY*sc,BW*sc,BH*sc);g.restore();
   if(o.tele>0&&(o.t%6<3)){if(o.tele===2)T('!!',o.x-5,o.y-58*(o.s||1),'#ff2828',12);else T('!',o.x-2,o.y-56*(o.s||1),'#ffd040',11)}
  }catch(err){console.error('enemynew',err);g.globalAlpha=ga}
