@@ -1,0 +1,1 @@
+{ "name": "ShadowFist.Editor", "rootNamespace": "ShadowFist.EditorTools", "references": [], "includePlatforms": ["Editor"], "autoReferenced": true }

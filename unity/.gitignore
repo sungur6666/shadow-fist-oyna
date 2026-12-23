@@ -1,0 +1,14 @@
+Library/
+Temp/
+Obj/
+obj/
+bin/
+Logs/
+UserSettings/
+Build/
+Builds/
+/*.csproj
+/*.sln
+iz.json
+liste.json
+onizleme/

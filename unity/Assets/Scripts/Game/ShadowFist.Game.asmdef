@@ -1,0 +1,1 @@
+{ "name": "ShadowFist.Game", "rootNamespace": "ShadowFist", "references": ["ShadowFist.Core"], "autoReferenced": true }

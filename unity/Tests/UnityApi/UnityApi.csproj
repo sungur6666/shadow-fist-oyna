@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Unity kurulmadan derleme denetimi: oyun kodunu Unity'nin NuGet'teki API paketine karşı derler. -->
+  <PropertyGroup><TargetFramework>netstandard2.1</TargetFramework><LangVersion>9.0</LangVersion><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>
+  <ItemGroup><Compile Include="../../Assets/Scripts/**/*.cs" /><PackageReference Include="UnityEngine.Modules" Version="2021.3.33" /></ItemGroup>
+</Project>
