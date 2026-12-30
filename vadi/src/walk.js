@@ -1,6 +1,6 @@
 // Açılış: Poyraz yağmurda sahile yürüyor. On bir görüntü tekniğinin tamamı burada çalışır.
 import * as THREE from 'three';
-import { walkSet } from './levels.js'; import { Char, loft, litMat, LOOKS } from './models.js'; import { MATS, clamp, FAC } from './world.js'; import { Post, Mirror, Rain, REF, RIPPLE, ROOM, TIME } from './fx.js'; import { Cloth } from './cloth.js';
+import { walkSet } from './levels.js'; import { Char, loft, litMat, LOOKS } from './models.js'; import { MATS, clamp, FAC } from './world.js'; import { Post, Mirror, Rain, REF, RIPPLE, ROOM, TIME } from './fx.js'; import { Cloth } from './cloth.js'; import { setLod } from './lod.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, mix = (a, b, t) => a + (b - a) * t;
 export const FX = [['gait', 'Ağırlıklı adım'], ['ik', 'Kaymayan ayak'], ['cloth', 'Kumaş'], ['glass', 'Cam şemsiye'], ['drops', 'Damla kırılması'], ['room', 'Kahve içleri'], ['wire', '220 ampul'], ['scat', 'Işıkta yağmur'], ['refl', 'Islak yansıma'], ['dof', 'Alan derinliği'], ['blur', 'Hareket bulanıklığı'], ['agx', 'AgX film rengi']];
 const SAY = [[2, 'Poyraz', 'Bu sokakta büyüdüm. Işıklar o zaman da böyleydi.'], [10, 'Poyraz', 'Abimi de bu yağmurda gömdük.'], [19, 'Nihat Amir', 'Duyuyor musun beni? Haydar’ın limanı bu gece açık.'], [28, 'Poyraz', 'Duyuyorum amirim.'], [36, 'Nihat Amir', 'Girersen geri dönüşü yok.'], [45, 'Poyraz', 'Geri dönecek yerim olsa bu saatte yürümezdim.']];
@@ -72,7 +72,7 @@ void main(){vec3 V=normalize(cameraPosition-vW);vec2 p=vW.xz;float t=uTime;vec2 
   }
   render() {
     const F = this.F, rd = this.rd, cm = this.cam, P = this.post, sz = rd.getDrawingBufferSize(new THREE.Vector2()); cm.aspect = sz.x / sz.y; cm.updateProjectionMatrix(); P.size(); FAC.value = F.room ? 1 : 0; for (const g of this.wires) g.visible = F.wire; REF.uRain.value = 1; rd.toneMapping = F.agx ? THREE.AgXToneMapping : THREE.LinearToneMapping; rd.setClearColor(0x060a14); this.rain.u.uFS.value = F.scat ? 1 : 0; this.dome.material.uniforms.clr.value = F.glass ? 1 : 0; this.beads.material.uniforms.on.value = F.drops ? 1 : 0;
-    if (F.refl) this.mir.render(rd, this.s, cm, [...this.wetM, this.sea], this.q ? .6 : .4); else REF.uRefOn.value = 0;
+    if (F.refl) { setLod(this.s, cm, 1); this.mir.render(rd, this.s, cm, [...this.wetM, this.sea], this.q ? .6 : .4) } else REF.uRefOn.value = 0; setLod(this.s, cm);
     this.gu.tD.value = P.A.depthTexture; this.gu.res.value.copy(sz); this.gu.asp.value = sz.x / sz.y; const dr = P.out.uniforms.dr.value; this.lens.forEach((d, i) => dr[i].set(d.x, d.y, F.drops && d.l > 0 ? d.r * Math.min(1, d.l * 5) : 0, 0)); P.render(this.s, cm, this.glass, { mb: F.blur, dof: F.dof ? this.ap * 1.15 : 0, focus: this.foc, subj: V(this.x, 0, this.z), delta: this.delta || V(0, 0, 0), cut: this.cut, low: !this.q, fade: Math.min(1, this.t * .7, this.free ? 1 : Math.max(0, (3.6 - this.end) * .9)) }); this.cut = false; dr.forEach(d => d.z = 0)
   }
   leave() { REF.uRefOn.value = 0; REF.uRain.value = 0; FAC.value = 1; this.rd.toneMapping = THREE.AgXToneMapping; this.rd.setRenderTarget(null) }

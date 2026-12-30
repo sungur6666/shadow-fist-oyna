@@ -1,5 +1,6 @@
 // Dünya: prosedürel dokular, kutu tabanlı geometri, köşe bazlı ışık pişirme, çarpışma, ışın testi, yol bulma
 import * as THREE from 'three';
+import { PROPS } from './models.js'; import { levels } from './lod.js';
 import { REF, RIPPLE, ROOM, TIME } from './fx.js';
 
 export let seed = 7;
@@ -140,7 +141,7 @@ export class World {
   solid(x, y, z, w, h, d, o = {}) { const s = { x0: x - w / 2, x1: x + w / 2, y0: y, y1: y + h, z0: z - d / 2, z1: z + d / 2, ...o }; this.solids.push(s); return s }
   // x,z merkez; y taban
   box(mat, x, y, z, w, h, d, o = {}) {
-    const A = this.a(mat), q = SCALE[mat], su = q[0] || q, sv = q[1] || q, sg = o.seg || 1.1, c = _c.set(o.c ?? 0xffffff); const C = [c.r, c.g, c.b];
+    if (mat[0] === 'f' && mat[1] === 'a') (this.facs ||= []).push([mat, x, y, z, w, h, d]); const A = this.a(mat), q = SCALE[mat], su = q[0] || q, sv = q[1] || q, sg = o.seg || 1.1, c = _c.set(o.c ?? 0xffffff); const C = [c.r, c.g, c.b];
     const face = (ax, s) => {
       const D = [w, h, d], O = [x, y + h / 2, z], U = ax === 0 ? 2 : 0, V = ax === 1 ? 2 : 1, nu = Math.max(1, Math.ceil(D[U] / sg)), nv = Math.max(1, Math.ceil(D[V] / sg)), b = A.p.length / 3;
       for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
@@ -161,11 +162,20 @@ export class World {
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const k = b + j * (nu + 1) + i, l = k + nu + 1; s > 0 ? A.i.push(k, l, k + 1, k + 1, l, l + 1) : A.i.push(k, k + 1, l, k + 1, l + 1, l) }
   }
   geo(mat, g, m, col = 0xffffff) {
-    const A = this.a(mat), b = A.p.length / 3, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, c = _c.set(col), cr = c.r, cg = c.g, cb = c.b; _m3.getNormalMatrix(m);
-    for (let i = 0; i < P.count; i++) { _v.fromBufferAttribute(P, i).applyMatrix4(m); _n.fromBufferAttribute(N, i).applyMatrix3(_m3).normalize(); A.p.push(_v.x, _v.y, _v.z); A.n.push(_n.x, _n.y, _n.z); A.c.push(cr, cg, cb); U ? A.u.push(U.getX(i), U.getY(i)) : A.u.push(0, 0) }
+    const A = this.a(mat), b = A.p.length / 3, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, K = g.attributes.color, T = g.tint, c = _c.set(col), cr = c.r, cg = c.g, cb = c.b; _m3.getNormalMatrix(m);
+    for (let i = 0; i < P.count; i++) { _v.fromBufferAttribute(P, i).applyMatrix4(m); _n.fromBufferAttribute(N, i).applyMatrix3(_m3).normalize(); A.p.push(_v.x, _v.y, _v.z); A.n.push(_n.x, _n.y, _n.z); if (K) { const t = T[i]; A.c.push(K.getX(i) * (1 + (cr - 1) * t), K.getY(i) * (1 + (cg - 1) * t), K.getZ(i) * (1 + (cb - 1) * t)) } else A.c.push(cr, cg, cb); U ? A.u.push(U.getX(i), U.getY(i)) : A.u.push(0, 0) }
     if (g.index) for (let i = 0; i < g.index.count; i++) A.i.push(b + g.index.getX(i)); else for (let i = 0; i < P.count; i++) A.i.push(b + i);
   }
   put(mat, g, x, y, z, col, ry = 0, rx = 0, rz = 0, s = 1) { const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), Array.isArray(s) ? new THREE.Vector3(...s) : new THREE.Vector3(s, s, s)); this.geo(mat, g, m, col) }
+  // Blender eşyası: name -> malzemesine göre parçalar
+  prop(name, x, y, z, ry = 0, col = 0xffffff, s = 1, mat) { for (const [m, g] of Object.entries(PROPS[name])) this.put(mat || m, g, x, y, z, col, ry, 0, 0, s) }
+  // cephe dokusundaki her pencereye 3B çerçeve (cam 3,25 x 2,625 m hücrelerde)
+  windows() {
+    const V = new THREE.Vector3(); let n = 0; for (const [m, x, y, z, w, h, d] of this.facs || []) for (const [ax, s] of [[0, 1], [0, -1], [2, 1], [2, -1]]) {
+      const U = ax ? [x - w / 2, x + w / 2] : [z - d / 2, z + d / 2], N = ax ? z + s * d / 2 : x + s * w / 2;
+      for (let i = Math.floor(U[0] / 3.25); i * 3.25 < U[1]; i++) for (let j = 0; j * 2.625 < y + h; j++) { const u = i * 3.25 + 1.625, v = j * 2.625 + 1.326; if (u - .85 < U[0] || u + .85 > U[1] || v - 1.05 < y || v + 1.05 > y + h) continue; ax ? V.set(u, v, N) : V.set(N, v, u); const px = V.x + (ax ? 0 : s * .5), pz = V.z + (ax ? s * .5 : 0); if (this.solids.some(q => px > q.x0 && px < q.x1 && v > q.y0 && v < q.y1 && pz > q.z0 && pz < q.z1)) continue; if (!this.lamps.some(l => ((ax ? l.z : l.x) - N) * s > 0 && (l.x - V.x) ** 2 + (l.z - V.z) ** 2 < 150)) continue;
+        const ry = ax ? (s > 0 ? 0 : Math.PI) : s * Math.PI / 2; this.prop('pencere', V.x, v, V.z, ry, m === 'facA' ? 0xb9b5aa : 0xc9b99d); const r = Math.abs(Math.sin(i * 12.9 + j * 78.2 + N * 3.1) * 43758.5) % 1; if (m === 'facB' ? r < .5 : r < .2) this.prop('kepenk', V.x, v, V.z, ry, [0x3f5a4a, 0x3a4f62, 0x6a3f30][Math.abs(Math.round(N)) % 3]); n++ } } return n
+  }
   cyl(mat, x, y, z, r0, r1, h, col, seg = 14, solid) { this.put(mat, new THREE.CylinderGeometry(r1, r0, h, seg, Math.max(1, Math.ceil(h))), x, y + h / 2, z, col); if (solid) this.solid(x, y, z, r0 * 1.75, h, r0 * 1.75) }
   lamp(x, y, z, col, i = 1, r = 12, glow = 1) { const c = new THREE.Color(col); this.lamps.push({ x, y, z, r, c: [c.r * i, c.g * i, c.b * i] }); if (glow) this.glows.push([x, y, z, col, glow]) }
 
@@ -185,6 +195,7 @@ export class World {
   see(a, b) { const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = Math.hypot(dx, dy, dz) || 1; return !this.ray(a.x, a.y, a.z, dx / l, dy / l, dz / l, l, this.solids, true) }
 
   build() {
+    this.windows();
     const near = this.lamps.map(L => this.solids.filter(s => !s.noShade && s.x1 > L.x - L.r && s.x0 < L.x + L.r && s.z1 > L.z - L.r && s.z0 < L.z + L.r)); this.near = near;
     const G = 4, grid = new Map(), key = (a, b) => a * 4096 + b;
     for (const s of this.solids) if (!s.noShade) for (let a = Math.floor((s.x0 - 1.8) / G); a <= Math.floor((s.x1 + 1.8) / G); a++) for (let b = Math.floor((s.z0 - 1.8) / G); b <= Math.floor((s.z1 + 1.8) / G); b++) { const k = key(a, b); grid.has(k) ? grid.get(k).push(s) : grid.set(k, [s]) }
@@ -202,12 +213,15 @@ export class World {
         }
         L[i * 3] = r; L[i * 3 + 1] = gg; L[i * 3 + 2] = b;
       }
-      g.setAttribute('position', new THREE.Float32BufferAttribute(A.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(A.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(A.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(A.c, 3)); g.setAttribute('aLight', new THREE.BufferAttribute(L, 3)); g.setIndex(A.i);
-      const m = new THREE.Mesh(g, MATS[mat]); m.frustumCulled = false; m.matrixAutoUpdate = false; this.group.add(m);
+      g.setAttribute('position', new THREE.Float32BufferAttribute(A.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(A.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(A.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(A.c, 3)); g.setAttribute('aLight', new THREE.BufferAttribute(L, 3));
+      // köşeler ortak, üçgenler 14 m'lik bölgelere ayrılır: kamera görmediği bölgeyi çizmez
+      const cells = new Map(), I = A.i, P = A.p; for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, k = Math.floor((P[a] + P[b] + P[c]) / 42) * 512 + Math.floor((P[a + 2] + P[b + 2] + P[c + 2]) / 42); let q = cells.get(k); if (!q) cells.set(k, q = []); q.push(I[i], I[i + 1], I[i + 2]) }
+      const big = [], add = (idx, cull) => { const q = new THREE.BufferGeometry(); for (const n in g.attributes) q.setAttribute(n, g.attributes[n]); q.setIndex(idx); const B = new THREE.Box3(), V = new THREE.Vector3(); for (const i of idx) B.expandByPoint(V.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])); q.boundingBox = B; q.boundingSphere = B.getBoundingSphere(new THREE.Sphere()); const m = new THREE.Mesh(q, MATS[mat]); m.userData.lod = levels(q); m.frustumCulled = cull; m.matrixAutoUpdate = false; this.group.add(m) };
+      for (const q of cells.values()) q.length < 900 ? big.push(...q) : add(q, true); if (big.length) add(big, true);
     }
     // lamba haleleri
     const gt = glowTex(); for (const [x, y, z, c, s] of this.glows) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: gt, color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .55, fog: false })); sp.position.set(x, y, z); sp.scale.setScalar(s * 2.6); this.group.add(sp) }
-    this.acc = {}; this.navBuild();
+    this.acc = {}; this.navBuild(); for (const f of this.late || []) f();
   }
   // karakter ışığı: ortam + baskın yönlü ışık
   light(x, y, z, out) {
@@ -250,7 +264,7 @@ export class World {
     p.y += dy; s = hit(p.x, p.y, p.z); if (s) { if (dy <= 0) { p.y = s.y1; g = true } else p.y = s.y0 - h - .001; }
     if (p.y <= 0) { p.y = 0; g = true } return { ground: g, blocked: !!s && dy > 0 };
   }
-  dispose() { this.group.traverse(o => { if (o.isMesh && !o.userData.keep) o.geometry.dispose() }) }
+  dispose() { this.group.traverse(o => { if (o.isMesh && !o.userData.keep) { o.geometry.dispose(); o.userData.lod?.forEach(g => g.dispose()) } }) }
 }
 let _gt; export function glowTex() { if (_gt) return _gt; const c = cv(128, 128, g => { const q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.12, 'rgba(255,255,255,.55)'); q.addColorStop(.4, 'rgba(255,255,255,.12)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128) }); return _gt = tex(c) }
 
