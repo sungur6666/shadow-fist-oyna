@@ -1,11 +1,16 @@
 // Karakterler (tek çizim çağrılı iskeletli model) ve silahlar
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import gT from '../assets/tabanca.glb'; import gK from '../assets/kales.glb'; import gP from '../assets/pompali.glb';
 const C = new THREE.Color();
+// Blender'da modellenmiş silahlar (blender/silahlar.py)
+export const GUNS = {};
+export async function loadGuns() { const L = new GLTFLoader(); await Promise.all(Object.entries({ tabanca: gT, kales: gK, pompali: gP }).map(async ([k, b]) => { const r = await L.parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), ''), g = GUNS[k] = {}; r.scene.updateMatrixWorld(true); r.scene.traverse(o => { if (o.isMesh) { g[o.name] = o.geometry.applyMatrix4(o.matrixWorld); if (o.name === 'body') g.m = o.material } }); for (const t of [g.m.map, g.m.roughnessMap]) t.anisotropy = 8 })) }
 export class Geo {
   constructor() { this.p = []; this.n = []; this.c = []; this.b = []; this.i = [] }
   add(g, col, bone = 0, m) {
-    if (m) { g = g.clone().applyMatrix4(m) } const o = this.p.length / 3, P = g.attributes.position, N = g.attributes.normal; C.set(col);
-    for (let i = 0; i < P.count; i++) { this.p.push(P.getX(i), P.getY(i), P.getZ(i)); this.n.push(N.getX(i), N.getY(i), N.getZ(i)); this.c.push(C.r, C.g, C.b); this.b.push(bone, 0, 0, 0) }
+    if (m) { g = g.clone().applyMatrix4(m) } const o = this.p.length / 3, P = g.attributes.position, N = g.attributes.normal; const K = col === null ? g.attributes.color : null; if (!K) C.set(col);
+    for (let i = 0; i < P.count; i++) { if (K) C.setRGB(K.getX(i), K.getY(i), K.getZ(i)); this.p.push(P.getX(i), P.getY(i), P.getZ(i)); this.n.push(N.getX(i), N.getY(i), N.getZ(i)); this.c.push(C.r, C.g, C.b); this.b.push(bone, 0, 0, 0) }
     if (g.index) for (let i = 0; i < g.index.count; i++) this.i.push(o + g.index.getX(i)); else for (let i = 0; i < P.count; i++) this.i.push(o + i); return this;
   }
   out(skin) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); if (skin) { g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.b, 4)); const w = new Float32Array(this.p.length / 3 * 4); for (let i = 0; i < w.length; i += 4) w[i] = 1; g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)) } return g }
@@ -71,6 +76,7 @@ export const LOOKS = {
   sarraf: { suit: 0x25262e, shirt: 0xf0ece2, tie: 0x7a1218, skin: 0xc09070, hair: 0x9b978f, mus: 1, coat: 0x17161a, big: 1.05, gun: 'kales', chain: 1 },
   davut: { suit: 0x5c5038, shirt: 0xcfc6ae, tie: 0, skin: 0xb98563, hair: 0xbab6ac, mus: 2, vestC: 0x3a3426, gun: null },
   poyraz: { suit: 0x14161b, shirt: 0x24262c, tie: 0, skin: 0xb8845f, hair: 0x14100d, beard: 1, coat: 0x121419, gun: null },
+  yuru: { suit: 0x1b1e26, shirt: 0x24262c, tie: 0, skin: 0xb8845f, hair: 0x14100d, beard: 1, coat: 0x272a33, cloth: 1, scarf: 0x480c10, gun: null },
   nihat: { suit: 0x3b4048, shirt: 0xe8e4da, tie: 0x26324a, skin: 0xbb8a68, hair: 0x6b665f, glass: 0, gun: null },
 };
 const cache = {};
@@ -95,7 +101,7 @@ function charGeo(id) {
   // kalça + palto
   G.add(loft([[-.09, .15, .1], [-.02, .158, .108], [.07, .154, .104]], 18, .85), pants, BN.hips); G.add(loft([[.035, .153, .105], [.06, .153, .105]], 18, .85), 0x0c0b0b, BN.hips);
   if (!L.leather) G.add(loft([[-.13, .178, .128], [-.02, .168, .118], [.09, .156, .106]], 20, .85, false), S, BN.hips);
-  if (L.coat) { const cg = loft([[-.52, .24, .2, 0, -.03], [-.3, .215, .175, 0, -.02], [-.05, .185, .14, 0, -.01], [.1, .172, .122]], 22, .85, false); G.add(cg, L.coat, BN.hips); const T2 = T.map((r, i) => [r[0], r[1] + .016, r[2] + (i > 5 ? .012 : .002), 0, r[4] - .012]); G.add(loft(T2, 22, .85), L.coat, BN.torso); for (const s of [-1, 1]) strip(ys(.05, .5, 6).map(y => s > 0 ? [y, .05 + y * .05, .1] : [y, -.1, -.05 - y * .05]), L.coat, .02) }
+  if (L.coat) { const cg = loft([[-.52, .24, .2, 0, -.03], [-.3, .215, .175, 0, -.02], [-.05, .185, .14, 0, -.01], [.1, .172, .122]], 22, .85, false); if (!L.cloth) G.add(cg, L.coat, BN.hips); const T2 = T.map((r, i) => [r[0], r[1] + .016, r[2] + (i > 5 ? .012 : .002), 0, r[4] - .012]); G.add(loft(T2, 22, .85), L.coat, BN.torso); for (const s of [-1, 1]) strip(ys(.05, .5, 6).map(y => s > 0 ? [y, .05 + y * .05, .1] : [y, -.1, -.05 - y * .05]), L.coat, .02) }
   // baş
   const sk = L.skin; G.add(loft([[-.03, .058, .06, 0, -.01], [.06, .052, .056, 0, -.004], [.075, .05, .066, 0, .02], [.1, .066, .084, 0, .016], [.14, .073, .094, 0, .01], [.18, .077, .097, 0, .004], [.22, .077, .097, 0, 0], [.26, .067, .085, 0, -.004], [.285, .044, .058, 0, -.006], [.295, .012, .02, 0, -.006]], 20, .93), sk, BN.head);
   G.add(ext([[.09, .195], [.118, .15], [.108, .142], [.088, .142]], .024, .006), sk, BN.head); G.add(bx(.092, .013, .02), sk, BN.head, M(0, .198, .092)); G.add(bx(.04, .006, .01), 0x7a4438, BN.head, M(0, .117, .099));
@@ -105,6 +111,7 @@ function charGeo(id) {
   if (L.mus) { const w = L.mus > 1 ? 1.35 : 1; for (const s of [-1, 1]) G.add(cap(.0075 * w, .024 * w), L.hair, BN.head, M(s * .017 * w, .13, .1, 0, s * .25, Math.PI / 2 - s * .22 * w)) }
   if (L.beard) G.add(loft([[.07, .053, .07, 0, .021], [.1, .069, .0875, 0, .017], [.128, .0735, .09, 0, .008], [.165, .0785, .08, 0, -.012]], 20, .93, false), new THREE.Color(L.hair).lerp(new THREE.Color(sk), .28).getHex(), BN.head);
   if (!L.bald) { G.add(loft([[.1, .066, .06, 0, -.045], [.16, .081, .074, 0, -.034], [.205, .083, .084, 0, -.022], [.235, .083, .1, 0, -.004], [.27, .074, .094, 0, -.002], [.298, .05, .068, 0, -.006], [.308, .014, .02, 0, -.008]], 20, .93), L.hair, BN.head) }
+  if (L.scarf) { G.add(loft([[.45, .115, .1, 0, -.006], [.475, .128, .116, 0, -.002], [.505, .118, .108, 0, 0], [.525, .1, .092, 0, 0]], 18), L.scarf, BN.torso); G.add(loft([[.505, .098, .09, 0, .004], [.53, .108, .102, 0, .004], [.555, .1, .094, 0, .004], [.57, .08, .078, 0, 0]], 18), new THREE.Color(L.scarf).multiplyScalar(.8).getHex(), BN.torso) }
   if (L.cap) { G.add(loft([[.222, .088, .108, 0, 0], [.25, .096, .116, 0, .004], [.29, .085, .1, 0, 0], [.31, .03, .04]], 18, .95), L.cap, BN.head); G.add(loft([[.222, .07, .05, 0, .1], [.232, .07, .05, 0, .1]], 14), L.cap, BN.head) }
   G.add(loft([[-.005, .074, .072, 0, -.012], [.055, .062, .066, 0, -.006]], 16, 1, false), L.shirt, BN.head);
   // kollar
@@ -113,7 +120,7 @@ function charGeo(id) {
     G.add(loft([[-.24, .035, .035], [-.258, .035, .035]], 12), L.shirt, f); G.add(loft([[-.25, .024, .027], [-.28, .026, .036], [-.33, .024, .038], [-.35, .014, .026]], 10), sk, f); G.add(cap(.0105, .035), sk, f, M(.004, -.295, .034, .5, 0, 0));
   }
   for (const [t, s, k] of [[BN.thR, BN.shR, BN.ftR], [BN.thL, BN.shL, BN.ftL]]) { G.add(loft([[.05, .084, .092], [-.12, .082, .088], [-.42, .06, .064], [-.47, .056, .06]], 14), pants, t); G.add(loft([[.03, .056, .06, 0, .002], [-.14, .058, .066, 0, -.008], [-.36, .052, .062], [-.41, .052, .064]], 14), pants, s); G.add(loft([[.03, .036, .04], [.0, .042, .058, 0, .006], [-.03, .044, .115, 0, .05], [-.05, .045, .13, 0, .056], [-.062, .044, .128, 0, .056]], 14, .9), 0x0d0b0a, k) }
-  if (L.gun) { const g = gunParts(L.gun); for (const [q, c] of g.P) G.add(q, c, BN.gun); if (g.mag) G.add(g.mag[0], g.mag[1], BN.gun) }
+  if (L.gun && GUNS[L.gun]) G.add(GUNS[L.gun].lod, null, BN.gun); else if (L.gun) { const g = gunParts(L.gun); for (const [q, c] of g.P) G.add(q, c, BN.gun); if (g.mag) G.add(g.mag[0], g.mag[1], BN.gun) }
   return cache[id] = G.out(true);
 }
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
@@ -125,6 +132,29 @@ export function litMat(o = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, envMapIntensity: .5, ...o }); const U = m.userData.u = { uAmb: { value: new THREE.Color(.2, .2, .25) }, uCol: { value: new THREE.Color(0, 0, 0) }, uDir: { value: new THREE.Vector3(0, 1, 0) }, uHit: { value: 0 }, uRim: { value: .2 } };
   m.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uAmb,uCol,uDir; uniform float uHit,uRim;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{vec3 ld=normalize((viewMatrix*vec4(uDir,0.)).xyz); float nl=max(0.,dot(normal,ld)*.9+.1); reflectedLight.indirectDiffuse+=(uAmb*(.72+.28*(normal.y))+uCol*nl)*diffuseColor.rgb; vec3 hv=normalize(ld+normalize(vViewPosition)); reflectedLight.directSpecular+=uCol*pow(max(0.,dot(normal,hv)),mix(60.,10.,material.roughness))*mix(.4,.03,material.roughness); float rim=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.); reflectedLight.directSpecular+=(uAmb+uCol*.3)*rim*uRim; reflectedLight.indirectSpecular*=clamp(dot(uAmb,vec3(1.)),0.,1.); reflectedLight.indirectDiffuse+=vec3(.7,.1,.05)*uHit;}') }; return m;
 }
+/* Adım döngüsü: basan ayak dünyada kilitlidir, yalnızca havadaki ayak yer değiştirir */
+class Gait {
+  constructor() { this.f = [0, 1].map(() => ({ x: 0, z: 0, yaw: 0, sw: false, s: 0, px: 0, pz: 0, py: 0, st: .3, pit: 0, lift: 0, tm: 1 })); this.ph = .1; this.init = false; this.hit = 0; this.spd = 0 }
+  up(dt, X, Z, yaw, vx, vz, o) { // dünya konumu ve hızı
+    const v = Math.hypot(vx, vz), S = Math.sin(yaw), C = Math.cos(yaw), F = this.f, side = [-1, 1]; this.spd += (v - this.spd) * Math.min(1, dt * 10); const mv = v > .12, SL = Math.min(2.7, .72 + .46 * v), Tc = SL / Math.max(v, .12), be = Math.max(.42, .66 - .045 * v); this.hit = 0;
+    const neu = i => { const lx = side[i] * o.wide, lz = i ? o.fz : o.bz; return [X + lx * C + lz * S, Z - lx * S + lz * C] };
+    if (!this.init || Math.hypot(F[0].x - X, F[0].z - Z) > 2) { this.init = true; for (let i = 0; i < 2; i++) { const n = neu(i); Object.assign(F[i], { x: n[0], z: n[1], yaw, sw: false, pit: 0, lift: 0 }) } }
+    if (mv) this.ph = (this.ph + dt / Tc) % 1;
+    for (let i = 0; i < 2; i++) {
+      const f = F[i], p = (this.ph + i * .5) % 1;
+      if (mv) {
+        const far = Math.hypot(f.x - X, f.z - Z) > SL * .62 + .12;
+        if (!f.sw && (p >= be || far)) { f.sw = true; f.s = 0; f.px = f.x; f.pz = f.z; f.py = f.yaw; f.p0 = f.pit; f.tm = Math.max(.14, p >= be ? (1 - p) * Tc : Tc * (1 - be)) }
+        if (!f.sw) { const e = p / be; f.st = e; f.pit = e < .14 ? -.3 * (1 - e / .14) * Math.min(1, v) : e > .62 ? Math.pow((e - .62) / .38, 1.5) * .72 * Math.min(1.1, v / 1.2) : 0; f.lift = 0 }
+      } else if (!f.sw) { f.pit *= Math.exp(-dt * 12); if (f.pit < .02 && f.pit > -.02) f.pit = 0; const n = neu(i), a = Math.atan2(Math.sin(yaw - f.yaw), Math.cos(yaw - f.yaw)); if (!F[1 - i].sw && (Math.hypot(n[0] - f.x, n[1] - f.z) > .13 || Math.abs(a) > .6)) { f.sw = true; f.s = 0; f.px = f.x; f.pz = f.z; f.py = f.yaw; f.p0 = f.pit; f.tm = .34 } }
+      if (f.sw) {
+        f.s = Math.min(1, f.s + dt / f.tm); const s = f.s, left = (1 - s) * f.tm, ah = mv ? left + be * Tc * .5 : 0, w = mv ? [X + side[i] * o.wide * .72 * C + vx * ah, Z - side[i] * o.wide * .72 * S + vz * ah] : neu(i), e = s * s * (3 - 2 * s); f.x = f.px + (w[0] - f.px) * e; f.z = f.pz + (w[1] - f.pz) * e; f.yaw = f.py + Math.atan2(Math.sin(yaw - f.py), Math.cos(yaw - f.py)) * e; f.pit = s < .55 ? f.p0 + (.12 - f.p0) * (s / .55) : .12 + ((mv ? -.3 * Math.min(1, v) : 0) - .12) * ((s - .55) / .45); f.lift = Math.sin(Math.PI * Math.min(1, s * 1.04)) * (.045 + .035 * v); if (s >= 1) { f.sw = false; f.lift = 0; this.hit = Math.min(1.5, .5 + v * .4); this.hi = i }
+      }
+    }
+  }
+}
+// ayak bileği kayması: topuk ya da burun etrafında dönme
+const ankle = th => { const s = Math.sin(th), c = Math.cos(th); return th >= 0 ? [.062 * c + .15 * s, .15 + .062 * s - .15 * c] : [.062 * c - .05 * s, -.05 + .062 * s + .05 * c] };
 const HIP = .94, G0 = { tabanca: { up: [0, .4, .4], lo: [.23, -.06, .06], loR: [1.35, 0, 0] }, kales: { up: [.09, .36, .2], lo: [.1, .12, .2], loR: [.55, -.75, 0] }, pompali: { up: [.09, .35, .2], lo: [.1, .12, .2], loR: [.55, -.75, 0] } };
 export class Char {
   constructor(id) {
@@ -133,18 +163,24 @@ export class Char {
     b.head.position.set(0, .535, 0); b.torso.position.y = .06; for (const k of ['faR', 'faL']) b[k].position.y = -.29; for (const k of ['shR', 'shL']) b[k].position.y = -.44; for (const k of ['ftR', 'ftL']) b[k].position.y = -.42;
     this.mat = litMat({ roughness: L.leather ? .45 : .75 }); this.u = this.mat.userData.u; const g = this.g = new THREE.Group(); g.add(b.root); this.mesh = new THREE.SkinnedMesh(charGeo(id), this.mat); this.mesh.frustumCulled = false; g.add(this.mesh); this.mesh.bind(new THREE.Skeleton(list, list.map(() => new THREE.Matrix4())), new THREE.Matrix4()); if (L.big) g.scale.setScalar(L.big);
     if (L.gun) this.gi = gunParts(L.gun);
-    this.ph = 0; this.aim = 0; this.cr = 0; this.dead = 0; this.vx = 0; this.vz = 0; this.pitch = 0; this.fl = 0; this.rec = 0; this.t = Math.random() * 9; this.sit = 0; this.fy = 1; this.w = 0; this.pose(0)
+    this.gait = new Gait(); this.ph = 0; this.aim = 0; this.cr = 0; this.dead = 0; this.vx = 0; this.vz = 0; this.pitch = 0; this.fl = 0; this.rec = 0; this.t = Math.random() * 9; this.sit = 0; this.fy = 1; this.w = 0; this.pose(0)
   }
   // vx,vz: yerel hız (z ileri)
   pose(dt, wantAim = 0, wantCr = 0) {
     const b = this.b, sp = Math.hypot(this.vx, this.vz); this.t += dt; this.ph += dt * (2.2 + sp * 1.75) * (sp > .1 ? 1 : 0); this.aim += (wantAim - this.aim) * Math.min(1, dt * 7); this.cr += (wantCr - this.cr) * Math.min(1, dt * 6); this.w += ((sp > .1 ? 1 : 0) - this.w) * Math.min(1, dt * 8); this.rec *= Math.exp(-dt * 14); this.fl *= Math.exp(-dt * 7);
     const P = this.ph * Math.PI / 1.6, st = Math.min(.42, .16 + sp * .085) * this.w, br = Math.sin(this.t * 1.7) * .004, dx = sp > .1 ? this.vx / sp : 0, dz = sp > .1 ? this.vz / sp : 1, D = this.dead, e = D ? 1 - Math.pow(1 - Math.min(1, D), 2.4) : 0;
-    let hy = HIP - .015 - this.cr * .38 - Math.abs(Math.sin(P)) * .035 * this.w + br; if (this.sit) hy = .52; const run = Math.min(1, sp / 4.5);
-    b.hips.position.set(0, hy, 0); b.hips.rotation.set(.05 * run, Math.sin(P) * .12 * this.w, 0); b.torso.rotation.set(.06 + run * .16 * this.w + this.cr * .3 - this.pitch * .6 * this.aim - this.fl * .4, -Math.sin(P) * .18 * this.w * (1 - this.aim * .8) + this.fl * .5 * this.fy, 0); b.head.rotation.set(-.04 - this.cr * .26 - this.pitch * .3 + (this.sit ? Math.sin(this.t * .6) * .03 : 0), this.look || 0, this.fl * .3);
+    let hy = HIP - .012 - this.cr * .38 + br; if (this.sit) hy = .52; const run = Math.min(1, sp / 4.5), G = this.gait, gp = this.g.position, yw = this.g.rotation.y, sc = this.g.scale.x, cS = Math.sin(yw), cC = Math.cos(yw), foot = []; let hx = 0, roll = 0, tw = Math.sin(P) * .12 * this.w;
+    if (!D && !this.sit) {
+      G.up(dt, gp.x, gp.z, yw, this.vx * cC + this.vz * cS, -this.vx * cS + this.vz * cC, { wide: .098 + this.cr * .05, fz: this.cr * .16 + this.aim * .1 + .02, bz: -this.cr * .2 - this.aim * .13 - .02 });
+      for (const f of G.f) { const [ay, az] = ankle(f.pit), wx = f.x + Math.sin(f.yaw) * az * sc - gp.x, wz = f.z + Math.cos(f.yaw) * az * sc - gp.z; foot.push([(wx * cC - wz * cS) / sc, ay + f.lift, (wx * cS + wz * cC) / sc, f.yaw - yw, f.pit]) }
+      const a = G.f[0].sw ? 0 : 1, c = G.f[1].sw ? 0 : 1, load = (c - a) || 0; this.ld = (this.ld || 0) + (load - (this.ld || 0)) * Math.min(1, dt * 7); hx = this.ld * .032 * this.w; roll = -this.ld * .045 * this.w; tw = Math.max(-.22, Math.min(.22, (foot[0][2] - foot[1][2]) * .24 * this.w * Math.max(0, dz)));
+      let top = hy; foot.forEach((q, i) => { const X0 = q[0] - (i ? .092 : -.092) - hx, h2 = X0 * X0 + q[2] * q[2]; const y = q[1] + .02 + Math.sqrt(Math.max(.04, .846 * .846 - h2)); if (!G.f[i].sw || h2 > .2) top = Math.min(top, y) }); if (G.hit) this.sink = (this.sink || 0) + G.hit * .55; this.sv = (this.sv || 0); this.sink = (this.sink || 0) * Math.exp(-dt * 13); this.hy = this.hy === undefined ? top : Math.min(top, this.hy + (top - this.hy) * Math.min(1, dt * 11)); this.hy = Math.max(this.hy, .42); hy = this.hy - Math.min(.022, this.sink * .03); this.lf = foot
+    }
+    b.hips.position.set(hx, hy, 0); b.hips.rotation.set(.05 * run, tw, roll); b.torso.rotation.set(.06 + run * .16 * this.w + this.cr * .3 - this.pitch * .6 * this.aim - this.fl * .4, -tw * 1.9 * (1 - this.aim * .7) + this.fl * .5 * this.fy, -roll * 1.3); b.head.rotation.set(-.04 - this.cr * .26 - this.pitch * .3 + (this.sit ? Math.sin(this.t * .6) * .03 : 0), this.look || 0, this.fl * .3);
     for (const [s, th, sh, ft, o] of [[1, b.thR, b.shR, b.ftR, 0], [-1, b.thL, b.shL, b.ftL, Math.PI]]) {
-      const S = Math.sin(P + o), Cc = Math.cos(P + o); if (this.sit) { _b.set(s * .13, .065, .44) } else _b.set(s * (.105 + this.cr * .05) + S * st * dx, .065 + Math.max(0, Cc) * (.05 + sp * .028) * this.w, S * st * dz + (this.cr * (s > 0 ? -.2 : .16)) + (this.aim * (1 - this.w) * (s > 0 ? -.13 : .1)));
+      const S = Math.sin(P + o), Cc = Math.cos(P + o); const q = this.sit ? [s * .13, .065, .44, 0, 0] : foot[s > 0 ? 1 : 0] || this.lf?.[s > 0 ? 1 : 0] || [s * .1, .065, 0, 0, 0]; _b.set(q[0], q[1] + .003, q[2]);
       if (D) { _b.x += s * .09 * e; _b.y += .03 * e; _b.z += s * .13 * e }
-      ik(th, sh, _z.set(s * .092, hy - .02, 0).clone(), _b, new THREE.Vector3(s * .12, .05, 1), .44, .42); ft.quaternion.copy(th.quaternion).multiply(sh.quaternion).invert(); if (!D && !this.sit) ft.quaternion.multiply(_q2.setFromAxisAngle(X, Math.max(0, -S) * .5 * this.w))
+      ik(th, sh, _z.set(hx + s * .092 * Math.cos(tw), hy - .02 + s * .092 * roll, -s * .092 * Math.sin(tw)).clone(), _b, new THREE.Vector3(s * .1, .05, 1), .44, .42); ft.quaternion.copy(th.quaternion).multiply(sh.quaternion).invert(); if (!D && !this.sit) ft.quaternion.multiply(_q2.setFromEuler(new THREE.Euler(q[4], q[3], 0, 'YXZ')))
     }
     const sR = new THREE.Vector3(-.2, .425, 0), sL = new THREE.Vector3(.2, .425, 0), pR = new THREE.Vector3(-.55, -1, -.35), pL = new THREE.Vector3(.55, -1, -.2);
     if (this.gt && !D && !this.sit) {
@@ -153,18 +189,18 @@ export class Char {
       ik(b.uaR, b.faR, sR, pull(hr, sR), pR, .29, .25); if (this.gt === 'tabanca' && a < .5) this.swing(b.uaL, b.faL, sL, pL, P, 1); else ik(b.uaL, b.faL, sL, pull(hl, sL), pL, .29, .25)
     } else if (D) { ik(b.uaR, b.faR, sR, new THREE.Vector3(-.2 - .32 * e, .3 + .12 * e, .1 * (1 - e) - .06), pR, .29, .25); ik(b.uaL, b.faL, sL, new THREE.Vector3(.22 + .1 * e, -.05 + .4 * e, .25 * (1 - e) + .02), pL, .29, .25); if (this.gt) { b.gun.position.set(-.62 * e - .1, .3 + .35 * e, .1 * (1 - e) - .1); b.gun.rotation.set(1.5, e * 2, 1.4 * e) } }
     else if (this.sit) { ik(b.uaR, b.faR, sR, _b.set(-.13, .17, .4).clone(), pR, .29, .25); ik(b.uaL, b.faL, sL, _b.set(.13, .17, .4).clone(), pL, .29, .25); b.gun.scale.setScalar(.0001) }
-    else if (this.cuff) { ik(b.uaR, b.faR, sR, new THREE.Vector3(-.04, .02, -.2), new THREE.Vector3(-1, 0, -1), .29, .25); ik(b.uaL, b.faL, sL, new THREE.Vector3(.04, .02, -.2), new THREE.Vector3(1, 0, -1), .29, .25) }
+    else if (this.umb) { ik(b.uaR, b.faR, sR, new THREE.Vector3(-.15, .27, .27), pR, .29, .25); this.swing(b.uaL, b.faL, sL, pL, P, 1) } else if (this.cuff) { ik(b.uaR, b.faR, sR, new THREE.Vector3(-.04, .02, -.2), new THREE.Vector3(-1, 0, -1), .29, .25); ik(b.uaL, b.faL, sL, new THREE.Vector3(.04, .02, -.2), new THREE.Vector3(1, 0, -1), .29, .25) }
     else { this.swing(b.uaL, b.faL, sL, pL, P, 1); this.swing(b.uaR, b.faR, sR, pR, P + Math.PI, -1) }
     if (D) { const f = this.fall || 1; b.root.rotation.set(-f * e * Math.PI / 2, 0, 0); b.root.position.set(0, .13 * e, f * .1 * e) }
   }
-  swing(u, f, s, p, P, k) { const S = Math.sin(P) * this.w; ik(u, f, s, new THREE.Vector3(k * .25, -.09 + Math.abs(S) * .05, .06 + S * .22), p, .29, .25) }
+  swing(u, f, s, p, P, k) { const S = Math.max(-1.2, Math.min(1.2, ((this.lf?.[0][2] || 0) - (this.lf?.[1][2] || 0)) * 1.7)) * k * this.w; ik(u, f, s, new THREE.Vector3(k * .25, -.09 + Math.abs(S) * .05, .06 + S * .22), p, .29, .25) }
   setLight(l, k) { const u = this.u; u.uAmb.value.lerp(l.amb, k); u.uCol.value.lerp(l.col, k); u.uDir.value.lerp(l.dir, k) }
 }
 
 /* ---------- birinci şahıs elleri ---------- */
 export function viewGun(t) {
   const g = new THREE.Group(), info = gunParts(t), mats = { metal: litMat({ roughness: .42, metalness: .5, envMapIntensity: .7 }), wood: litMat({ roughness: .4 }), poly: litMat({ roughness: .7 }), skin: litMat({ roughness: .62 }), cloth: litMat({ roughness: .9 }) }; const by = {}; const add = (geo, c, k = 'metal', par = g) => { const q = by[k + par.id] || (by[k + par.id] = { G: new Geo(), par, k }); q.G.add(geo, c) };
-  for (const [a, c, k] of info.P) add(a, c, k); const mag = new THREE.Group(); g.add(mag); if (info.mag) add(info.mag[0], info.mag[1], info.mag[2], mag);
+  const B = GUNS[t], mag = new THREE.Group(), slide = new THREE.Group(); g.add(mag, slide); if (B) { const m = mats.gun = litMat({ vertexColors: false, map: B.m.map, roughnessMap: B.m.roughnessMap, metalnessMap: B.m.metalnessMap, roughness: 1, metalness: .85, envMapIntensity: 1.5 }); for (const [n, p] of [['body', g], ['mag', mag], ['slide', slide]]) if (B[n]) { const q = new THREE.Mesh(B[n], m); q.frustumCulled = false; p.add(q) } info.sight = { tabanca: .0585, kales: .101, pompali: .067 }[t] } else for (const [a, c, k] of info.P) add(a, c, k); if (info.mag && !B) add(info.mag[0], info.mag[1], info.mag[2], mag);
   const SK = 0xb8845f, SL = 0x1a1c22, hand = (par, left) => { // orijin: avuç
     const s = left ? -1 : 1, f = (x, y, z, rx, ry, rz, r, l) => { add(cap(r, l).applyMatrix4(M(x, y, z, rx, ry, rz)), SK, 'skin', par) };
     if (!left) { // kabzayı saran sağ el (bakışa göre sağ = -x)
@@ -178,5 +214,5 @@ export function viewGun(t) {
   };
   const lh = new THREE.Group(); hand(g, false); hand(lh, true); if (info.pump) { mag.add(lh) } else g.add(lh); lh.position.set(...info.left); if (t === 'tabanca') { lh.position.set(.012, -.028, -.004); lh.rotation.set(.15, .1, -.3) }
   for (const k in by) { const q = by[k]; const m = new THREE.Mesh(q.G.out(), mats[q.k]); m.frustumCulled = false; q.par.add(m) }
-  const out = new THREE.Group(); g.rotation.y = Math.PI; out.add(g); return { g: out, mag, lh, lh0: lh.position.clone(), info, mats: Object.values(mats), muz: new THREE.Vector3(-info.muz[0], info.muz[1], -info.muz[2]) };
+  const out = new THREE.Group(); g.rotation.y = Math.PI; out.add(g); return { g: out, mag, slide, lh, lh0: lh.position.clone(), info, mats: Object.values(mats), muz: new THREE.Vector3(-info.muz[0], info.muz[1], -info.muz[2]) };
 }

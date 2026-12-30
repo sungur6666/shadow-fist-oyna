@@ -1,5 +1,6 @@
 // Dünya: prosedürel dokular, kutu tabanlı geometri, köşe bazlı ışık pişirme, çarpışma, ışın testi, yol bulma
 import * as THREE from 'three';
+import { REF, RIPPLE, ROOM, TIME } from './fx.js';
 
 export let seed = 7;
 export const setSeed = s => { seed = s };
@@ -96,22 +97,39 @@ function facade(kind) {
 
 /* ---------- malzemeler ---------- */
 export const MATS = {};
-const SCALE = { asphalt: 6, cobble: 3, concrete: 4, brick: 2.6, corr: 1.6, wood: 2, marble: 3.2, kilim: 3, plaster: 5, damask: 1.4, paint: 2, gloss: 2, metal: 2, leaf: 1.5, facA: [13, 10.5], facB: [13, 10.5], lacquer: 2, glow: 1, lit: 2 };
-export function bakePatch(m) {
-  m.onBeforeCompile = s => {
+const SCALE = { asphalt: 6, cobble: 3, concrete: 4, brick: 2.6, corr: 1.6, wood: 2, marble: 3.2, kilim: 3, plaster: 5, damask: 1.4, paint: 2, gloss: 2, metal: 2, leaf: 1.5, facA: [13, 10.5], facB: [13, 10.5], lacquer: 2, glow: 1, wet: 3 };
+export const FAC = { value: 1 };
+export function bakePatch(m, kind) {
+  m.customProgramCacheKey = () => 'b' + (kind || ''); m.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aLight; varying vec3 vBL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBL=aLight;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBL;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse+=vBL*diffuseColor.rgb; reflectedLight.indirectSpecular*=clamp(dot(vBL,vec3(.5))+.12,0.,1.6);');
+    if (kind) { s.vertexShader = s.vertexShader.replace('varying vec3 vBL;', 'varying vec3 vBL; varying vec3 vWP,vWN;').replace('vBL=aLight;', 'vBL=aLight; vWP=position; vWN=normal;'); s.fragmentShader = s.fragmentShader.replace('varying vec3 vBL;', 'varying vec3 vBL; varying vec3 vWP,vWN;') }
+    if (kind === 'wet' || kind === 'polish') { // düzlemsel yansıma + yağmur halkaları
+      Object.assign(s.uniforms, REF); s.fragmentShader = s.fragmentShader.replace('varying vec3 vWP,vWN;', 'varying vec3 vWP,vWN; uniform sampler2D uRef; uniform mat4 uRefM; uniform float uRefOn,uTime,uRain;' + RIPPLE).replace('#include <opaque_fragment>', `if(uRefOn>.5&&vWN.y>.9&&vWP.y<.05){ vec3 V=normalize(cameraPosition-vWP); vec2 e=vec2(.004,0.); float h=dot(diffuseColor.rgb,vec3(.33)); vec2 n=vec2(dot(texture2D(map,vMapUv+e).rgb,vec3(.33))-dot(texture2D(map,vMapUv-e).rgb,vec3(.33)),dot(texture2D(map,vMapUv+e.yx).rgb,vec3(.33))-dot(texture2D(map,vMapUv-e.yx).rgb,vec3(.33)));
+#ifdef POLISH
+ float pud=1.; n*=.02; float F=.1+.75*pow(1.-max(V.y,0.),4.);
+#else
+ float pud=smoothstep(-.25,.75,sin(vWP.x*.9+sin(vWP.z*.37)*2.)*sin(vWP.z*.53+1.3)+.35*sin(vWP.x*2.3+vWP.z*1.1)); n*=mix(1.1,.12,pud); float F=.2+.8*pow(1.-max(V.y,0.),3.2); n+=ripple(vWP.xz,uTime)*uRain*(.25+.75*pud)*.16;
+#endif
+ vec4 c=uRefM*vec4(vWP,1.); vec2 u=c.xy/c.w+n*.16; vec3 r=min(textureLod(uRef,u,mix(3.2,.4,pud)).rgb,vec3(9.)); outgoingLight*=mix(.8,.5,pud)
+#ifdef POLISH
+ +.35
+#endif
+ ; outgoingLight+=r*F*mix(.75,1.,pud); }\n#include <opaque_fragment>`) }
+    if (kind === 'fac') { // yanan her pencerenin arkasında gerçek oda
+      s.uniforms.uTime = TIME; s.uniforms.uFac = FAC; s.fragmentShader = s.fragmentShader.replace('varying vec3 vWP,vWN;', 'varying vec3 vWP,vWN; uniform float uTime,uFac;' + ROOM).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+{ float lit=step(.06,emissiveColor.r); if(lit>0.&&uFac>.5){ vec3 d=normalize(vWP-cameraPosition),N=normalize(vWN); bool X=abs(N.x)>.5; vec2 g=vMapUv*4.,c=floor(g),f=fract(g); vec3 S=vec3(3.25,2.62,3.6); vec3 q=vec3(X?d.z:d.x,d.y,X?-d.x*N.x:-d.z*N.z); totalEmissiveRadiance=room(vec3(f*S.xy,0.),q,S,dot(c,vec2(3.1,7.7))+floor(X?vWP.x:vWP.z)*.37)*.9; } }`) }
   }; return m;
 }
 export function initMats() {
   const t = {}; for (const k in TX) t[k] = tex(TX[k](), k !== 'puddle');
-  const S = (map, r, o = {}) => bakePatch(new THREE.MeshStandardMaterial({ map, roughness: r, metalness: 0, vertexColors: true, ...o }));
+  const S = (map, r, o = {}, kind) => { const { defines, ...q } = o, m = new THREE.MeshStandardMaterial({ map, roughness: r, metalness: 0, vertexColors: true, ...q }); if (defines) m.defines = defines; return bakePatch(m, kind) };
   Object.assign(MATS, {
-    asphalt: S(t.asphalt, .85, { roughnessMap: t.puddle, envMapIntensity: 1.3 }), cobble: S(t.cobble, .45, { envMapIntensity: .6 }), concrete: S(t.concrete, .85), brick: S(t.brick, .9), corr: S(t.corr, .5, { metalness: .25 }),
-    wood: S(t.wood, .7), lacquer: S(t.wood, .22, { envMapIntensity: .9 }), marble: S(t.marble, .13, { envMapIntensity: 1 }), kilim: S(t.kilim, .98), plaster: S(t.plaster, .92), damask: S(t.damask, .7), paint: S(t.paint, .7), gloss: S(t.paint, .18, { metalness: .3, envMapIntensity: 1.4 }), metal: S(t.paint, .38, { metalness: .7, envMapIntensity: 1.2 }), leaf: S(t.leaf, .95),
+    asphalt: S(t.asphalt, .85, { roughnessMap: t.puddle, envMapIntensity: 1.3 }, 'wet'), cobble: S(t.cobble, .45, { envMapIntensity: .6 }, 'wet'), wet: S(t.cobble, .5, { envMapIntensity: .15 }, 'wet'), concrete: S(t.concrete, .85), brick: S(t.brick, .9), corr: S(t.corr, .5, { metalness: .25 }),
+    wood: S(t.wood, .7), lacquer: S(t.wood, .22, { envMapIntensity: .9 }), marble: S(t.marble, .13, { envMapIntensity: 1, defines: { STANDARD: '', POLISH: 1 } }, 'polish'), kilim: S(t.kilim, .98), plaster: S(t.plaster, .92), damask: S(t.damask, .7), paint: S(t.paint, .7), gloss: S(t.paint, .18, { metalness: .3, envMapIntensity: 1.4 }), metal: S(t.paint, .38, { metalness: .7, envMapIntensity: 1.2 }), leaf: S(t.leaf, .95),
     glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
   });
-  for (const [k, i] of [['facA', 0], ['facB', 1]]) { const [m, e] = facade(i); MATS[k] = S(m, .85, { emissiveMap: e, emissive: 0xffffff, emissiveIntensity: .85 }) }
+  for (const [k, i] of [['facA', 0], ['facB', 1]]) { const [m, e] = facade(i); MATS[k] = S(m, .85, { emissiveMap: e, emissive: 0xffffff, emissiveIntensity: .85 }, 'fac') }
 }
 
 /* ---------- dünya ---------- */
